@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>NEON HEROES — Idle RPG</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">⚡ NEON HEROES</div>
+    <div class="wallet">
+      <span>💰 <b id="wGold">0</b></span>
+      <span>💎 <b id="wGems">0</b></span>
+      <span>✨ <b id="wShards">0</b></span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="team">👥<span>Team</span></button>
+    <button class="tab" data-tab="heroes">🦸<span>Heroes</span></button>
+    <button class="tab" data-tab="summon">🎲<span>Summon</span></button>
+    <button class="tab" data-tab="campaign">🗺️<span>Stage</span></button>
+    <button class="tab" data-tab="dungeon">🏰<span>Dungeon</span></button>
+    <button class="tab" data-tab="battle">⚔️<span>Fight</span></button>
+    <button class="tab" data-tab="arena">🏟️<span>Arena</span></button>
+    <button class="tab" data-tab="tower">🗼<span>Tower</span></button>
+    <button class="tab" data-tab="achieve">🏆<span>Quest</span></button>
+    <button class="tab" data-tab="daily">📋<span>Daily</span></button>
+    <button class="tab" data-tab="more">🎁<span>More</span></button>
+  </nav>
+
+  <main>
+    <!-- TEAM -->
+    <section class="panel active" id="tab-team">
+      <h3>👥 BATTLE TEAM</h3>
+      <div class="team-slots" id="teamSlots"></div>
+      <div class="statrow"><span class="dim">Team Power</span><b id="teamPower">0</b></div>
+      <button class="btn primary" onclick="Battle.start('campaign')">⚔️ START BATTLE</button>
+      <label class="check">
+        <input type="checkbox" id="chkAuto" onchange="UI.setAuto(this.checked)">
+        Auto-continue lepas menang (idle mode)
+      </label>
+      <p class="hint">Tap slot kosong untuk pilih hero. Tap hero untuk buang dari team.</p>
+    </section>
+
+    <!-- HEROES -->
+    <section class="panel" id="tab-heroes">
+      <h3>🦸 COLLECTION</h3>
+      <div class="grid3" id="heroesGrid"></div>
+      <h3 class="mt">🎒 INVENTORY</h3>
+      <div id="invList"></div>
+    </section>
+
+    <!-- Replace summon panel dengan ni: -->
+    <section class="panel" id="tab-summon">
+      <div id="summonBox"></div>
+    </section>
+
+    <!-- CAMPAIGN -->
+    <section class="panel" id="tab-campaign">
+      <h3 id="stageTitle">🗺️ CAMPAIGN</h3>
+      <div class="row">
+        <button class="btn small" onclick="UI.pageStage(-1)">◀ Prev</button>
+        <button class="btn small" onclick="UI.pageStage(1)">Next ▶</button>
+      </div>
+      <div class="stage-grid mt" id="stageGrid"></div>
+      <p class="hint">Stage hijau boleh di-farm ulang. Boss setiap 5 stage (💎 bonus).</p>
+    </section>
+
+    <!-- DUNGEON -->
+    <section class="panel" id="tab-dungeon">
+      <h3>🏰 DAILY DUNGEONS</h3>
+      <div id="dungeonList"></div>
+      <p class="hint">Reset setiap hari 00:00 (waktu device).</p>
+    </section>
+
+    <!-- BATTLE -->
+    <section class="panel" id="tab-battle">
+      <div class="battle-head">
+        <span id="battleStage">—</span>
+        <button class="btn small" id="btnSpeed" onclick="UI.cycleSpeed()">×1</button>
+      </div>
+      <div class="arena" id="arena">
+        <div class="enemy-box">
+          <div class="enemy" id="enemySprite">👾</div>
+          <div class="enemy-name" id="enemyName">—</div>
+          <div class="bar wide"><div class="fill enemy-fill" id="enemyBar"></div></div>
+          <div class="tiny" id="enemyHp">—</div>
+        </div>
+        <div class="battle-team" id="battleTeam"></div>
+        <div class="result" id="resultOverlay">
+          <div class="result-title" id="resultTitle"></div>
+          <div class="reward-box" id="resultBody"></div>
+          <div class="row">
+            <button class="btn primary" id="btnNext" onclick="Battle.next()">NEXT ▶</button>
+            <button class="btn small" onclick="Battle.stopAuto()">STOP</button>
+          </div>
+          <div class="tiny" id="autoCount"></div>
+        </div>
+      </div>
+      <div class="log" id="log"></div>
+    </section>
+
+    <section class="panel" id="tab-arena">
+      <h3>🏟️ ARENA</h3>
+      <div id="arenaBox"></div>
+    </section>
+
+    <section class="panel" id="tab-tower">
+      <h3>🗼 TOWER</h3>
+      <div id="towerBox"></div>
+    </section>
+
+    <!-- ACHIEVEMENTS -->
+    <section class="panel" id="tab-achieve">
+      <h3>🏆 ACHIEVEMENTS</h3>
+      <div id="achieveList"></div>
+    </section>
+
+    <!-- Dalam main, tambah panel baru: -->
+    <section class="panel" id="tab-daily">
+      <h3>📋 DAILY QUESTS</h3>
+      <p class="hint">Reset setiap hari 00:00</p>
+      <div id="questList"></div>
+      
+      <h3 class="mt">🎁 LOGIN REWARDS</h3>
+      <p class="hint">Claim setiap hari, reset setiap minggu</p>
+      <div class="login-grid" id="loginList"></div>
+    </section>
+
+    <!-- MORE -->
+    <section class="panel" id="tab-more">
+      <div class="chest">
+        <div class="chest-icon">📦</div>
+        <div class="chest-timer" id="afkTimer">00:00:00</div>
+        <p class="hint" id="afkInfo"></p>
+        <button class="btn gold" onclick="UI.claimAfk()">CLAIM AFK REWARDS</button>
+      </div>
+      <h3 class="mt">📊 STATS</h3>
+      <div id="statsList"></div>
+      <h3 class="mt">💾 SAVE DATA</h3>
+      <div class="row">
+        <button class="btn small" onclick="saveGame()">Save Now</button>
+        <button class="btn small" onclick="UI.exportSave()">Export</button>
+        <button class="btn small danger" onclick="UI.hardReset()">Reset</button>
+      </div>
+      <textarea id="saveBox" class="savebox" placeholder="Paste save code di sini, lepas tu tekan Import"></textarea>
+      <button class="btn small" onclick="UI.importSave()">Import Save</button>
+      <div id="devBox"></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-wrap" id="modalWrap"><div class="modal" id="modal"></div></div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="js/database.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/state.js"></script>
+<script src="js/heroes.js"></script>
+<script src="js/gacha.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/effects.js"></script>  <!-- NEW -->
+<script src="js/battle.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/tower.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

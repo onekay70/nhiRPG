@@ -1,0 +1,810 @@
+const UI = {
+  page: 0,
+
+  /* ---------- navigation ---------- */
+  switchTab(name){
+    $$('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+    $$('.panel').forEach(p=>p.classList.toggle('active', p.id==='tab-'+name));
+    this.renderAll();
+  },
+  setAuto(v){ game.settings.autoContinue = v; $('#chkAuto').checked = v; saveGame(true); },
+  cycleSpeed(){
+    game.settings.speed = game.settings.speed>=3 ? 1 : game.settings.speed+1;
+    $('#btnSpeed').textContent = '×'+game.settings.speed; saveGame(true);
+  },
+  pageStage(d){
+    const max = Math.floor((game.campaign.stage-1)/CONFIG.stagesPerPage);
+    this.page = clamp(this.page+d, 0, max); this.renderCampaign();
+  },
+
+  /* ---------- master render ---------- */
+  renderAll(){
+    $('#wGold').textContent   = fmt(game.player.gold);
+    $('#wGems').textContent   = fmt(game.player.gems);
+    $('#wShards').textContent = fmt(game.player.shards);
+    $('#chkAuto').checked     = game.settings.autoContinue;
+    $('#btnSpeed').textContent= '×'+game.settings.speed;
+    this.renderTeam(); this.renderHeroes(); this.renderInventory();
+    this.renderSummon(); this.renderCampaign(); this.renderDungeons();
+    this.renderAchievements(); this.renderStats(); this.renderAfk();
+    this.renderQuests();
+    this.renderLogin();
+    this.renderArena();
+    this.renderTower();
+  },
+
+  renderQuests(){
+    const box = $('#questList');
+    if(!box) return;
+    
+    const quests = game.quests.list;
+    if(!quests.length){
+      box.innerHTML = '<p class="hint">Tiada quest hari ini.</p>';
+      return;
+    }
+    
+    box.innerHTML = quests.map(q=>{
+      const progress = game.quests.progress[q.uid] || 0;
+      const done = progress >= q.target;
+      const claimed = game.quests.claimed.includes(q.uid);
+      const rw = [q.reward.gold?fmt(q.reward.gold)+'💰':'', q.reward.gems?fmt(q.reward.gems)+'💎':'', q.reward.shards?fmt(q.reward.shards)+'✨':''].filter(Boolean).join(' ');
+      
+      return `<div class="quest${claimed?' claimed':''}">
+        <div class="qi">📋</div>
+        <div style="flex:1">
+          <div class="qn">${q.desc}</div>
+          <div class="qd">${fmt(Math.min(progress,q.target))}/${fmt(q.target)} · <span style="color:var(--gold)">${rw}</span></div>
+          <div class="bar" style="margin-top:4px"><div class="fill" style="width:${Math.min(100,progress/q.target*100)}%"></div></div>
+        </div>
+        ${claimed?'<span>✅</span>':done?`<button class="btn gold" onclick="claimQuest('${q.uid}')">CLAIM</button>`:''}
+      </div>`;
+    }).join('');
+  },
+
+  renderLogin(){
+    const box = $('#loginList');
+    if(!box) return;
+    
+    box.innerHTML = LOGIN_REWARDS.map(r=>{
+      const claimed = game.login.claimed.includes(r.day);
+      const current = r.day === game.login.lastDay + 1;
+      const locked = r.day > game.login.lastDay + 1;
+      
+      return `<div class="login-day${claimed?' claimed':''}${current?' current':''}${locked?' locked':''}">
+        <div class="ld-icon">${r.icon}</div>
+        <div class="ld-day">Day ${r.day}</div>
+        <div class="ld-reward">${r.label}</div>
+        ${claimed?'<div class="ld-status">✅</div>':current?'<button class="btn small gold" onclick="claimLoginReward()">CLAIM</button>':'<div class="ld-status">🔒</div>'}
+      </div>`;
+    }).join('');
+  },
+
+  // Update renderTeam
+  renderTeam(){
+    const box = $('#teamSlots'); box.innerHTML = '';
+    for(let i=0;i<CONFIG.teamSize;i++){
+      const u = game.team[i], h = u && getHero(u);
+      const d = document.createElement('div');
+      d.className = 'slot' + (h?' filled':'');
+      if(h){
+        const t = heroTpl(h);
+        d.innerHTML = `
+          ${this.createCharSprite(t.icon, t.element, t.rarity, 'char-normal')}
+          <div>${t.name}</div>
+          <div class="tiny">Lv.${h.level} · ${'★'.repeat(h.stars)}</div>
+          <div class="tiny">${fmt(heroPower(h))} PWR</div>`;
+        d.onclick = ()=>{ game.team[i]=null; saveGame(true); this.renderAll(); };
+      } else {
+        d.textContent = '+ PICK';
+        d.onclick = ()=>this.pickHero(i);
+      }
+      box.appendChild(d);
+    }
+    $('#teamPower').textContent = fmt(teamPower());
+  },
+
+  // Update pickHero
+  pickHero(slotIndex){
+    const free = game.heroes.filter(h=>!game.team.includes(h.uid));
+    if(!free.length) return alertModal('🦸 Tiada Hero','Semua hero dah dalam team, atau summon hero baru.');
+    const rows = free.sort((a,b)=>heroPower(b)-heroPower(a)).map(h=>{
+      const t = heroTpl(h);
+      return `<div class="pick r-${t.rarity}" onclick="UI.setTeam(${slotIndex},'${h.uid}')">
+        <span style="display:inline-flex;align-items:center;gap:8px">
+          ${this.createCharSprite(t.icon, t.element, t.rarity, 'char-small')}
+          <span><b>${t.name}</b> <small class="dim">${t.rarity} Lv.${h.level} ${'★'.repeat(h.stars)}</small></span>
+        </span>
+        <b>${fmt(heroPower(h))}</b></div>`;
+    }).join('');
+    openModal(`<h2>Pilih Hero</h2>${rows}<button class="btn mt" onclick="closeModal()">Batal</button>`);
+  },
+  setTeam(i, u){ game.team[i]=u; saveGame(true); closeModal(); this.renderAll(); },
+
+  // Helper function untuk create character sprite
+  createCharSprite(icon, element, rarity, sizeClass='char-normal'){
+    return `
+      <div class="char-sprite char-${element} char-${rarity} ${sizeClass}">
+        <div class="char-body"></div>
+        <div class="char-face">${icon}</div>
+      </div>
+    `;
+  },
+
+  // Update renderHeroes
+  renderHeroes(){
+    const order = {UR:0,SSR:1,SR:2,R:3,N:4};
+    const list = [...game.heroes].sort((a,b)=>order[heroTpl(a).rarity]-order[heroTpl(b).rarity] || b.level-a.level);
+    $('#heroesGrid').innerHTML = list.map(h=>{
+      const t = heroTpl(h);
+      return `<div class="card r-${t.rarity}" onclick="UI.heroDetail('${h.uid}')">
+        <div class="el">${ELEMENTS[t.element].icon}</div>
+        ${game.team.includes(h.uid)?'<div class="tag">TEAM</div>':''}
+        ${this.createCharSprite(t.icon, t.element, t.rarity, 'char-small')}
+        <div class="nm">${t.name}</div>
+        <div class="lv">Lv.${h.level}</div>
+        <div class="st">${'★'.repeat(h.stars)}</div>
+      </div>`;
+    }).join('');
+  },
+
+  heroDetail(u){
+    const h = getHero(u); if(!h) return;
+    const t = heroTpl(h), s = heroStats(h), cost = starCost(h);
+    const gear = SLOTS.map(slot=>{
+      const it = h.slots[slot] && getItem(h.slots[slot]);
+      if(it){ const g = gearTpl(it);
+        return `<div class="eslot r-${g.rarity}" onclick="UI.itemMenu('${u}','${it.uid}')">
+          <div class="tiny">${slot}</div><div class="ei">${g.icon}</div>
+          <div class="plus">+${it.enhance}</div></div>`; }
+      return `<div class="eslot" onclick="UI.pickGear('${u}','${slot}')">
+        <div class="tiny">${slot}</div><div class="ei" style="opacity:.3">${SLOT_ICON[slot]}</div>
+        <div class="tiny">empty</div></div>`;
+    }).join('');
+
+    openModal(`
+      <div class="portrait">${t.icon}</div>
+      <h2>${t.name}</h2>
+      <p class="center tiny">${t.rarity} · ${t.role} · ${ELEMENTS[t.element].icon} ${t.element} · ${'★'.repeat(h.stars)}</p>
+      <div class="mt">
+        <div class="statrow"><span class="dim">HP</span><b>${fmt(s.hp)}</b></div>
+        <div class="statrow"><span class="dim">ATK</span><b>${fmt(s.atk)}</b></div>
+        <div class="statrow"><span class="dim">DEF</span><b>${fmt(s.def)}</b></div>
+        <div class="statrow"><span class="dim">POWER</span><b>${fmt(heroPower(h))}</b></div>
+        <div class="statrow"><span class="dim">Level ${h.level}</span><b>${h.exp}/${expNeed(h)} EXP</b></div>
+        <div class="bar"><div class="fill exp-fill" style="width:${h.exp/expNeed(h)*100}%"></div></div>
+      </div>
+      ${cost!=null
+        ? `<button class="btn gold" onclick="starUp('${u}')" ${game.player.shards<cost?'disabled':''}>⭐ STAR UP — ${fmt(cost)} ✨</button>`
+        : `<p class="hint">👑 MAX STARS</p>`}
+      <h3 class="mt">✨ SKILL</h3>
+      <div class="statrow"><span>${t.skill.name}</span><b>${t.skill.heal?`Heal ${t.skill.heal*100}%`:`${t.skill.mult}× ATK`} · CD ${t.skill.cd}</b></div>
+      <h3 class="mt">🛡️ EQUIPMENT</h3>
+      <div class="equip-grid">${gear}</div>
+      <button class="btn mt" onclick="closeModal()">Tutup</button>`);
+  },
+
+  pickGear(heroUid, slot){
+    const pool = game.inventory.filter(i=>gearTpl(i).slot===slot);
+    if(!pool.length) return alertModal('🎒 Kosong', `Tiada ${slot}. Farm stage / Forge Depths dungeon.`);
+    const rows = pool.map(i=>{
+      const g = gearTpl(i), b = itemStats(i);
+      const stat = [b.atk?`ATK+${b.atk}`:'', b.hp?`HP+${b.hp}`:'', b.def?`DEF+${b.def}`:''].filter(Boolean).join(' ');
+      return `<div class="pick r-${g.rarity}" onclick="equipItem('${heroUid}','${i.uid}')">
+        <span>${g.icon} <b>${g.name} +${i.enhance}</b><br><small class="dim">${stat}</small></span>
+        <small>${i.equippedBy?'🔒 dipakai':'FREE'}</small></div>`;
+    }).join('');
+    openModal(`<h2>Pilih ${slot}</h2>${rows}<button class="btn mt" onclick="UI.heroDetail('${heroUid}')">Kembali</button>`);
+  },
+
+  itemMenu(heroUid, itemUid){
+    const it = getItem(itemUid); if(!it) return;
+    const g = gearTpl(it), b = itemStats(it), cost = enhanceCost(it);
+    openModal(`<h2>${g.icon} ${g.name} +${it.enhance}</h2>
+      <p class="center tiny">${g.rarity} · ${g.slot}</p>
+      <div class="mt">
+        <div class="statrow"><span class="dim">ATK</span><b>+${b.atk}</b></div>
+        <div class="statrow"><span class="dim">HP</span><b>+${b.hp}</b></div>
+        <div class="statrow"><span class="dim">DEF</span><b>+${b.def}</b></div>
+      </div>
+      ${it.enhance<CONFIG.maxEnhance
+        ? `<button class="btn gold" onclick="enhanceItem('${itemUid}','${heroUid}')" ${game.player.gold<cost?'disabled':''}>
+             ⬆️ ENHANCE — ${fmt(cost)} 💰 (${enhanceRate(it)}% berjaya)</button>`
+        : `<p class="hint">MAX +15</p>`}
+      <button class="btn" onclick="unequipItem('${heroUid}','${g.slot}')">Unequip</button>
+      <button class="btn danger" onclick="sellItem('${itemUid}')">Jual +${fmt(sellValue(it))} 💰</button>
+      <button class="btn mt" onclick="UI.heroDetail('${heroUid}')">Kembali</button>`);
+  },
+
+  renderInventory(){
+    const box = $('#invList');
+    if(!game.inventory.length){ box.innerHTML = '<p class="hint">Inventory kosong — lawan stage untuk drop.</p>'; return; }
+    const order = {legendary:0,epic:1,rare:2,uncommon:3,common:4};
+    box.innerHTML = [...game.inventory].sort((a,b)=>order[gearTpl(a).rarity]-order[gearTpl(b).rarity] || b.enhance-a.enhance)
+      .map(i=>{
+        const g = gearTpl(i), b = itemStats(i);
+        const stat = [b.atk?`A+${b.atk}`:'', b.hp?`H+${b.hp}`:'', b.def?`D+${b.def}`:''].filter(Boolean).join(' ');
+        const owner = i.equippedBy && getHero(i.equippedBy);
+        return `<div class="inv r-${g.rarity}">
+          <span>${g.icon} <b>${g.name} +${i.enhance}</b><br><small class="dim">${stat}${owner?` · 🔒 ${heroTpl(owner).name}`:''}</small></span>
+          <button class="btn small danger" onclick="sellItem('${i.uid}')">Jual ${fmt(sellValue(i))}</button></div>`;
+      }).join('');
+  },
+
+  renderSummon(){
+    const box = $('#summonBox');
+    if(!box) return;
+
+    let html = '';
+    const banner = getActiveBanner();
+
+    // ===== Featured Banner =====
+    if(banner){
+      const endDate = new Date(banner.endDate + 'T23:59:59');
+      const now = new Date();
+      const msLeft = endDate - now;
+      const daysLeft = Math.max(0, Math.ceil(msLeft / (1000*60*60*24)));
+      const hoursLeft = Math.max(0, Math.floor((msLeft % (1000*60*60*24)) / (1000*60*60)));
+      const featuredHero = HEROES.find(h => h.id === banner.heroId);
+
+      html += `
+        <div class="featured-banner" style="border-color:${banner.color}">
+          <div class="banner-header">
+            <div class="banner-title" style="color:${banner.color}">${banner.name}</div>
+            <div class="banner-timer">⏰ ${daysLeft}d ${hoursLeft}h</div>
+          </div>
+          <div class="banner-hero">
+            <div class="banner-icon" style="color:${banner.color}">${featuredHero.icon}</div>
+            <div class="banner-info">
+              <div class="banner-name">${featuredHero.name}</div>
+              <div class="banner-rarity" style="color:${HERO_RARITY[featuredHero.rarity].color}">
+                ${featuredHero.rarity} · ${featuredHero.role} · ${ELEMENTS[featuredHero.element].icon}
+              </div>
+              <div class="banner-desc tiny">${banner.description}</div>
+            </div>
+          </div>
+          <div class="banner-rates">
+            <div class="rate-item">
+              <span class="dim">Featured Rate</span>
+              <span style="color:${banner.color};font-weight:bold">${(banner.rateUp*100).toFixed(1)}%</span>
+              <span class="tiny dim">(Normal ${featuredHero.rarity}: ${(HERO_RARITY[featuredHero.rarity].rate*100).toFixed(1)}%)</span>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      // Preview next upcoming banner
+      const upcoming = FEATURED_BANNERS
+        .filter(b => new Date(b.startDate+'T00:00:00') > new Date())
+        .sort((a,b) => new Date(a.startDate) - new Date(b.startDate))[0];
+
+      html += `<div class="featured-banner" style="border-color:#555;opacity:.7">
+        <div class="banner-header">
+          <div class="banner-title" style="color:#888">🔒 TIADA BANNER AKTIF</div>
+        </div>
+        ${upcoming ? `
+          <div class="banner-hero">
+            <div class="banner-icon" style="color:#888">${HEROES.find(h=>h.id===upcoming.heroId).icon}</div>
+            <div class="banner-info">
+              <div class="banner-name" style="color:#aaa">Next: ${upcoming.name}</div>
+              <div class="banner-desc tiny">Bermula ${upcoming.startDate}</div>
+            </div>
+          </div>
+        ` : '<p class="hint">Tiada banner akan datang</p>'}
+      </div>`;
+    }
+
+    // ===== Normal Summon Area =====
+    html += `
+      <div class="banner">
+        <div class="banner-title">🎲 HERO SUMMON</div>
+        <p class="hint" id="rateText"></p>
+        <div class="row">
+          <button class="btn purple" onclick="Gacha.summon(1)">1× Pull<br><small>💎 100</small></button>
+          <button class="btn purple" onclick="Gacha.summon(10)">10× Pull<br><small>💎 900</small></button>
+        </div>
+        <p class="hint mt" id="summonPity"></p>
+      </div>
+    `;
+
+    // ===== Schedule Preview =====
+    html += `
+      <h3 class="mt">📅 BANNER SCHEDULE</h3>
+      <div class="schedule-list">
+        ${getAllBanners().map(b => {
+          const hero = HEROES.find(h => h.id === b.heroId);
+          const statusLabel = {active:'🟢 ACTIVE', upcoming:'🔜 UPCOMING', ended:'⚫ ENDED'}[b.status];
+          return `<div class="schedule-item ${b.status}">
+            <div class="sch-icon">${hero.icon}</div>
+            <div class="sch-info">
+              <div class="sch-name">${b.name}</div>
+              <div class="sch-date tiny">${b.startDate} → ${b.endDate}</div>
+            </div>
+            <div class="sch-status">${statusLabel}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    `;
+
+    box.innerHTML = html;
+
+    $('#rateText').innerHTML = Object.entries(HERO_RARITY)
+      .map(([k,v])=>`${k} ${(v.rate*100).toFixed(1)}%`).join(' · ');
+    $('#summonPity').textContent = `Pity: ${game.player.pity}/${CONFIG.pityAt} (jaminan SSR/UR) · Duplicate → ✨ shards`;
+  },
+
+  summonResult(list){
+    const featured = list.find(r => r.isFeatured);
+    const banner = getActiveBanner();
+    const best = featured || list.reduce((a,b)=>HERO_RARITY[b.tpl.rarity].rate<HERO_RARITY[a.tpl.rarity].rate?b:a);
+    const bannerColor = banner?.color || '#ffcc00';
+
+    const cards = list.map(r=>{
+      const isFeat = r.isFeatured;
+      return `<div class="card new r-${r.tpl.rarity}" ${isFeat?`style="box-shadow:0 0 18px ${bannerColor};border-color:${bannerColor}"`:''}>
+        <div class="icon">${r.tpl.icon}</div>
+        <div class="nm">${r.tpl.rarity}</div>
+        <div class="lv">${r.isNew?'NEW':'+'+r.shards+'✨'}</div>
+        ${isFeat?`<div style="color:${bannerColor};font-size:8px;font-weight:bold">⭐ FEATURED</div>`:''}
+      </div>`;
+    }).join('');
+
+    openModal(`<h2>🎲 HASIL SUMMON</h2>
+      <p class="center" style="font-size:44px">${best.tpl.icon}</p>
+      <p class="center" style="color:${HERO_RARITY[best.tpl.rarity].color}">
+        <b>${best.tpl.name}</b> (${best.tpl.rarity})
+        ${best.isFeatured?`<br><span style="color:${bannerColor}">⭐ FEATURED HERO!</span>`:''}
+      </p>
+      <div class="summon-grid">${cards}</div>
+      <button class="btn primary mt" onclick="closeModal()">OK</button>`);
+  },
+
+  renderCampaign(){
+    const per = CONFIG.stagesPerPage, start = this.page*per+1;
+    $('#stageTitle').textContent = `🗺️ STAGE ${start}–${start+per-1} (Max ${game.campaign.stage})`;
+    let html = '';
+    for(let n=start;n<start+per;n++){
+      const boss = n%5===0, cleared = game.campaign.cleared.includes(n);
+      const locked = n>game.campaign.stage, current = n===game.campaign.selected;
+      const s = getStage(n);
+      html += `<div class="stage${cleared?' cleared':''}${boss?' boss':''}${locked?' locked':''}${current?' current':''}"
+        ${locked?'':`onclick="UI.selectStage(${n})"`}>
+        <b>${n}</b><small>${boss?'BOSS':'Lv.'+s.level}</small><small>${fmt(s.gold)}💰</small></div>`;
+    }
+    $('#stageGrid').innerHTML = html;
+  },
+  selectStage(n){
+    game.campaign.selected = n; saveGame(true);
+    this.renderCampaign(); toast(`Stage ${n} dipilih`); this.switchTab('battle');
+  },
+
+  renderDungeons(){
+    $('#dungeonList').innerHTML = DUNGEONS.map(d=>{
+      const open = game.campaign.stage >= d.unlock, done = game.dungeons.done[d.id];
+      const rw = {gold:'💰',exp:'⭐ EXP',gear:'🛡️ Gear',shards:'✨ Shards'}[d.reward];
+      return `<div class="dungeon${open&&!done?'':' locked'}" ${open&&!done?`onclick="Battle.start('dungeon','${d.id}')"`:''}>
+        <div class="di">${d.icon}</div>
+        <div><div class="dn">${d.name}</div><div class="tiny">${d.desc}</div>
+        <div class="tiny" style="color:var(--gold)">Reward: ${d.amount} ${rw}</div>
+        <div class="tiny">${!open?`🔒 Unlock stage ${d.unlock}`:done?'✅ Clear hari ini':'▶️ Boleh masuk'}</div></div></div>`;
+    }).join('');
+  },
+
+  renderAchievements(){
+    const m = metrics();
+    $('#achieveList').innerHTML = ACHIEVEMENTS.map(a=>{
+      const p = Math.min(m[a.metric]||0, a.target), done = p>=a.target, claimed = game.claimed.includes(a.id);
+      const rw = [a.reward.gold?fmt(a.reward.gold)+'💰':'', a.reward.gems?fmt(a.reward.gems)+'💎':''].filter(Boolean).join(' ');
+      return `<div class="ach${done?' done':''}${claimed?' claimed':''}">
+        <div class="ai">${a.icon}</div>
+        <div style="flex:1"><div class="an">${a.name}</div><div class="ad">${a.desc}</div>
+          <div class="ad">${fmt(p)}/${fmt(a.target)} · <span style="color:var(--gold)">${rw}</span></div></div>
+        ${claimed?'<span>✅</span>':done?`<button class="btn gold" onclick="UI.claimAch('${a.id}')">CLAIM</button>`:''}</div>`;
+    }).join('');
+  },
+  claimAch(id){
+    const a = ACHIEVEMENTS.find(x=>x.id===id);
+    if(!a || game.claimed.includes(id)) return;
+    if(a.reward.gold) addGold(a.reward.gold);
+    if(a.reward.gems) game.player.gems += a.reward.gems;
+    game.claimed.push(id);
+    toast(`🏆 ${a.name} claimed!`); saveGame(true); this.renderAll();
+  },
+
+  renderArena(){
+    const box = $('#arenaBox');
+    if(!box) return;
+    
+    checkArenaDailyReset();
+    
+    const rank = getArenaRank();
+    const nextRank = ARENA_RANKS.find(r => r.min > game.arena.points);
+    const cooldown = getArenaCooldown();
+    const canFight = canFightArena();
+    
+    let html = `
+      <div class="arena-header">
+        <div class="arena-rank">
+          <div class="rank-icon">${rank.icon}</div>
+          <div>
+            <div class="rank-name" style="color:${rank.color}">${rank.name}</div>
+            <div class="tiny">${game.arena.points} pts</div>
+          </div>
+        </div>
+        <div class="arena-stats">
+          <div>🪙 ${game.arena.coins}</div>
+          <div class="tiny">W/L: ${game.arena.wins}/${game.arena.losses}</div>
+          <div class="tiny">Attempts: ${game.arena.attempts}/5</div>
+        </div>
+      </div>
+    `;
+    
+    if(nextRank){
+      html += `<div class="arena-progress">
+        <div class="tiny">Next: ${nextRank.icon} ${nextRank.name} (${nextRank.min} pts)</div>
+        <div class="bar"><div class="fill" style="width:${(game.arena.points-rank.min)/(nextRank.min-rank.min)*100}%"></div></div>
+      </div>`;
+    }
+    
+    // Rank milestone reward
+    if(!game.arena.claimedRanks.includes(rank.name)){
+      html += `<button class="btn gold" onclick="claimArenaRankReward()">🏆 Claim ${rank.name} Reward (+${rank.reward}🪙)</button>`;
+    }
+    
+    // Opponents
+    html += `<h3 class="mt">🎯 OPPONENTS</h3>`;
+    
+    if(cooldown > 0){
+      const mins = Math.floor(cooldown / 60000);
+      const secs = Math.floor((cooldown % 60000) / 1000);
+      html += `<p class="hint">⏰ Cooldown: ${mins}:${String(secs).padStart(2,'0')}</p>`;
+    }
+    
+    if(game.arena.attempts <= 0){
+      html += `<p class="hint">🎫 Tiada attempts lagi. Reset esok!</p>`;
+    }
+    
+    html += `<div class="arena-opponents">`;
+    game.arena.opponents.forEach(opp => {
+      const tierColor = {easy:'#22c55e',medium:'#3b82f6',hard:'#ef4444'}[opp.tier];
+      html += `
+        <div class="arena-opp">
+          <div class="opp-header">
+            <div class="opp-name">${opp.name}</div>
+            <div class="opp-power" style="color:${tierColor}">${fmt(opp.power)} PWR</div>
+          </div>
+          <div class="opp-team">
+            ${opp.team.map(h => {
+              const t = HEROES.find(x => x.id === h.id);
+              return `<div class="opp-hero">${t.icon}<div class="tiny">Lv.${h.level}</div></div>`;
+            }).join('')}
+          </div>
+          <div class="opp-reward tiny">
+            Reward: +${opp.reward.coins}🪙 +${opp.reward.pts}pts
+          </div>
+          <button class="btn small" onclick="UI.fightArena('${opp.uid}')" ${!canFight?'disabled':''}>
+            ${!canFight ? (game.arena.attempts<=0?'NO TICKETS':'COOLDOWN') : '⚔️ FIGHT'}
+          </button>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    
+    // Refresh button
+    html += `<button class="btn" onclick="refreshArenaOpponents();UI.renderArena()">🔄 Refresh Opponents (Free)</button>`;
+    
+    // Shop
+    html += `<h3 class="mt">🛒 ARENA SHOP</h3><div class="arena-shop">`;
+    ARENA_SHOP.forEach(item => {
+      html += `
+        <div class="shop-item">
+          <div class="shop-icon">${item.icon}</div>
+          <div class="shop-name">${item.name}</div>
+          <button class="btn small" onclick="buyArenaShopItem('${item.id}')" ${game.arena.coins<item.cost?'disabled':''}>
+            ${item.cost}🪙
+          </button>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    
+    box.innerHTML = html;
+  },
+
+  fightArena(oppUid){
+    const opp = game.arena.opponents.find(o => o.uid === oppUid);
+    if(!opp) return;
+    if(!canFightArena()) return toast('Tak boleh fight sekarang!');
+    
+    Battle.start('arena', null, opp);
+  },
+
+  /* ---------- battle view ---------- */
+  // Update buildBattleFrame
+  buildBattleFrame(){
+    $('#battleTeam').innerHTML = Battle.team.map(h=>`
+      <div class="bhero" id="bh-${h.uid}">
+        ${this.createCharSprite(h.icon, h.element, heroTpl(getHero(h.uid)).rarity, 'char-large')}
+        <div class="bar"><div class="fill" id="hp-${h.uid}"></div></div>
+        <div class="cd" id="cd-${h.uid}"></div>
+      </div>`).join('');
+    
+    const e = Battle.enemy;
+    const enemyDiv = document.createElement('div');
+    enemyDiv.className = 'enemy-sprite' + (e.isBoss?' boss':'');
+    enemyDiv.id = 'enemySprite';
+    enemyDiv.innerHTML = this.createCharSprite(e.icon, e.element, 'N', e.isBoss?'char-boss':'char-huge');
+    
+    $('#enemySprite')?.replaceWith(enemyDiv);
+    $('#enemyName').textContent = `${ELEMENTS[e.element].icon} ${e.name}`;
+    $('#battleStage').textContent = Battle.mode==='dungeon'
+      ? `🏰 ${DUNGEONS.find(d=>d.id===Battle.dungeonId).name}`
+      : `🗺️ Stage ${Battle.enemy.stage}${Battle.enemy.isBoss?' · BOSS':''}`;
+  },
+  updateHud(){
+    Battle.team.forEach(h=>{
+      const bar = $('#hp-'+h.uid), node = $('#bh-'+h.uid), cd = $('#cd-'+h.uid);
+      if(bar) bar.style.width = Math.max(0, h.hp/h.maxHp*100)+'%';
+      if(node) node.classList.toggle('dead', !h.alive);
+      if(cd) cd.textContent = h.cd>0 ? h.cd+'s' : '';
+    });
+    const e = Battle.enemy; if(!e) return;
+    $('#enemyBar').style.width = Math.max(0, e.hp/e.maxHp*100)+'%';
+    $('#enemyHp').textContent = `${fmt(Math.max(0,e.hp))} / ${fmt(e.maxHp)}`;
+  },
+  anim(id, cls, ms){
+    const el = document.getElementById(id); if(!el) return;
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    setTimeout(()=>el.classList.remove(cls), ms);
+  },
+  dmg(value, type, targetId){
+    const t = document.getElementById(targetId), arena = $('#arena');
+    if(!t || !arena) return;
+    const r = t.getBoundingClientRect(), a = arena.getBoundingClientRect();
+    const d = document.createElement('div');
+    d.className = 'dmg '+type;
+    d.textContent = (type==='heal'?'+':'−')+fmt(value);
+    d.style.left = (r.left-a.left + r.width/2 - 16 + ri(-8,8))+'px';
+    d.style.top  = (r.top-a.top)+'px';
+    arena.appendChild(d); setTimeout(()=>d.remove(), 1100);
+  },
+  showResult(win, r){
+    $('#resultTitle').className = 'result-title '+(win?'win':'lose');
+    $('#resultTitle').textContent = win?'🎉 VICTORY':'💀 DEFEAT';
+    let html = '';
+    if(win){
+      html += `<div><span class="dim">${r.mode==='dungeon'?'Dungeon':'Stage'}</span><b>${r.stage}</b></div>`;
+      if(r.gold)  html += `<div><span class="dim">Gold</span><b>+${fmt(r.gold)} 💰</b></div>`;
+      if(r.exp)   html += `<div><span class="dim">EXP / hero</span><b>+${fmt(r.exp)} ⭐</b></div>`;
+      if(r.gems)  html += `<div><span class="dim">Boss bonus</span><b>+${r.gems} 💎</b></div>`;
+      if(r.shards)html += `<div><span class="dim">Shards</span><b>+${fmt(r.shards)} ✨</b></div>`;
+      if(r.ups)   html += `<div><span class="dim">Level up</span><b>${r.ups}× 🎉</b></div>`;
+      r.drops.forEach(it=>{ const g=gearTpl(it);
+        html += `<div><span class="dim">Drop</span><b style="color:${GEAR_RARITY[g.rarity].color}">${g.icon} ${g.name}</b></div>`; });
+    } else {
+      html = `<div style="display:block;text-align:center" class="tiny">
+        Team kau tumbang di stage ${r.stage}.<br><br>
+        💡 Star up hero · enhance gear · farm dungeon · atau turunkan stage.</div>`;
+    }
+    $('#resultBody').innerHTML = html;
+    $('#btnNext').textContent = win ? (r.mode==='dungeon'?'SELESAI ▶':'NEXT ▶') : 'CUBA LAGI ↻';
+    $('#resultOverlay').classList.add('show');
+  },
+  hideResult(){ $('#resultOverlay').classList.remove('show'); },
+
+  /* ---------- AFK / stats / save ---------- */
+  renderAfk(){
+    const el = Math.min(Date.now()-game.afk.lastClaim, CONFIG.afkMaxHours*3600e3);
+    const h = el/3600e3, rate = afkRates();
+    $('#afkTimer').textContent = hhmmss(el);
+    $('#afkInfo').innerHTML = `Kadar: ${fmt(rate.gold)}💰 / ${rate.gems}💎 / ${fmt(rate.exp)}⭐ per jam<br>
+      Pending: <b>${fmt(h*rate.gold)}💰 · ${Math.floor(h*rate.gems)}💎 · ${fmt(h*rate.exp)}⭐</b> (max ${CONFIG.afkMaxHours}j)`;
+  },
+  claimAfk(){
+    const el = Math.min(Date.now()-game.afk.lastClaim, CONFIG.afkMaxHours*3600e3);
+    if(el < 60e3) return toast('Tunggu sekurang-kurangnya 1 minit');
+    const h = el/3600e3, rate = afkRates();
+    const gold = Math.floor(h*rate.gold), gems = Math.floor(h*rate.gems), exp = Math.floor(h*rate.exp);
+    addGold(gold); game.player.gems += gems;
+    let ups = 0; game.team.filter(Boolean).forEach(u=>{const x=getHero(u); if(x) ups+=addExp(x,exp);});
+    game.afk.lastClaim = Date.now();
+    saveGame(true); this.renderAll();
+    alertModal('📦 AFK CLAIMED', `+${fmt(gold)} 💰<br>+${gems} 💎<br>+${fmt(exp)} ⭐ setiap hero${ups?`<br>${ups}× LEVEL UP!`:''}`);
+  },
+  renderStats(){
+    const m = metrics();
+    const rows = [
+      ['Account Level', accountLevel()], ['Stage tertinggi', game.campaign.stage],
+      ['Battle menang', m.battlesWon], ['Boss dibunuh', m.bossKills],
+      ['Dungeon clear', m.dungeons], ['Hero dimiliki', m.heroes+'/'+HEROES.length],
+      ['Equipment', m.equips], ['Summon次数', m.summons], ['Total gold', fmt(m.totalGold)],
+      ['Team power', fmt(teamPower())]
+    ];
+    $('#statsList').innerHTML = rows.map(([k,v])=>`<div class="statrow"><span class="dim">${k}</span><b>${v}</b></div>`).join('');
+    $('#devBox').innerHTML = CONFIG.devMode ? `
+      <h3 class="mt">🧪 DEV TOOLS</h3>
+      <button class="btn small" onclick="UI.devGrant()">+10k💰 +5k💎 +2k✨</button>
+      <button class="btn small" onclick="UI.devSkipBanner()">⏭️ Skip to Next Banner</button>
+      <button class="btn small" onclick="UI.devShowSchedule()">📅 Show Banner Schedule</button>
+    ` : '';
+  },
+  devGrant(){
+    addGold(10000); game.player.gems += 5000; game.player.shards += 2000;
+    saveGame(true); this.renderAll(); toast('🧪 Dev resources added');
+  },
+  exportSave(){ saveGame(true); $('#saveBox').value = btoa(JSON.stringify(game)); toast('Copy kod dalam kotak tu'); },
+  importSave(){
+    try{
+      const s = JSON.parse(atob($('#saveBox').value.trim()));
+      localStorage.setItem(CONFIG.saveKey, JSON.stringify(s));
+      loadGame(); this.renderAll(); toast('✅ Save diimport');
+    }catch(e){ toast('⚠️ Kod save tidak valid'); }
+  },
+  hardReset(){
+    if(!confirm('Padam SEMUA progress? Tak boleh undo!')) return;
+    Battle.stop(); resetGame(); this.page=0; this.renderAll(); toast('🔄 Game direset');
+  },
+
+  devSkipBanner(){
+    // Force system clock forward to next banner start date
+    const now = new Date();
+    const upcoming = FEATURED_BANNERS
+      .filter(b => new Date(b.endDate+'T23:59:59') > now)
+      .sort((a,b) => new Date(a.startDate) - new Date(b.startDate));
+
+    if(upcoming.length < 2){
+      return toast('Tiada banner seterusnya untuk skip');
+    }
+
+    const next = upcoming[1]; // Skip current, go to next
+    const targetDate = new Date(next.startDate + 'T12:00:00');
+
+    // Trick: override Date.now via a fake clock stored in game state
+    game._fakeClock = targetDate.getTime();
+    saveGame(true);
+
+    toast(`⏭️ Skip ke: ${next.name}`);
+    this.renderAll();
+  },
+
+  devShowSchedule(){
+    const list = getAllBanners().map(b => {
+      const hero = HEROES.find(h => h.id === b.heroId);
+      const status = {active:'🟢', upcoming:'🔜', ended:'⚫'}[b.status];
+      return `${status} <b>${b.name}</b><br>
+        <small class="dim">${hero.icon} ${hero.name} · ${b.startDate} → ${b.endDate} · ${(b.rateUp*100).toFixed(1)}%</small>`;
+    }).join('<br><br>');
+
+    openModal(`<h2>📅 BANNER SCHEDULE</h2>
+      <div style="text-align:left;font-size:12px;line-height:1.6">${list}</div>
+      <button class="btn mt" onclick="closeModal()">Tutup</button>`);
+  },
+
+  renderTower(){
+    const box = $('#towerBox');
+    if(!box) return;
+    
+    checkTowerDailyReset();
+    
+    const run = game.tower.currentRun;
+    const inRun = run !== null;
+    
+    let html = `
+      <div class="tower-header">
+        <div class="tower-stats">
+          <div class="tower-record">🏆 Highest: Floor ${game.tower.highest}</div>
+          <div class="tower-coins">🪙 ${game.tower.coins}</div>
+          <div class="tower-attempts">🎫 Attempts: ${game.tower.attempts}/3</div>
+        </div>
+      </div>
+    `;
+    
+    if(inRun){
+      html += `
+        <div class="tower-run">
+          <div class="tower-floor">🗼 Floor ${run.floor}</div>
+          <div class="tower-lives">${'❤️'.repeat(run.lives)}${'🖤'.repeat(3-run.lives)}</div>
+          <div class="tower-buffs">
+            ${run.buffs.length ? run.buffs.map(b => `<span class="buff-tag">${b.icon} ${b.name}</span>`).join('') : '<span class="dim">No buffs yet</span>'}
+          </div>
+          <button class="btn danger" onclick="Tower.active=false;game.tower.currentRun=null;saveGame(true);UI.renderTower();toast('🚪 Left tower')">🚪 LEAVE TOWER</button>
+        </div>
+      `;
+    } else {
+      html += `
+        <div class="tower-start">
+          <p class="hint">Endless tower dengan roguelite buffs!<br>Pilih buff setiap 5 floors untuk power up team!</p>
+          <button class="btn primary" onclick="Tower.start()" ${game.tower.attempts<=0?'disabled':''}>
+            ${game.tower.attempts<=0 ? '🎫 NO ATTEMPTS' : '🗼 ENTER TOWER'}
+          </button>
+        </div>
+      `;
+    }
+    
+    // Tower shop
+    html += `
+      <h3 class="mt">🛒 TOWER SHOP</h3>
+      <div class="tower-shop">
+        ${TOWER_SHOP.map(item => `
+          <div class="shop-item">
+            <div class="shop-icon">${item.icon}</div>
+            <div class="shop-name">${item.name}</div>
+            <button class="btn small" onclick="buyTowerShopItem('${item.id}')" ${game.tower.coins<item.cost?'disabled':''}>
+              ${item.cost}🪙
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    
+    // Titles
+    if(game.tower.titles.length){
+      html += `
+        <h3 class="mt">🏅 TITLES</h3>
+        <div class="tower-titles">
+          ${game.tower.titles.map(t => `<span class="title-tag">🏆 ${t}</span>`).join('')}
+        </div>
+      `;
+    }
+    
+    box.innerHTML = html;
+  },
+
+  showBuffModal(options, callback){
+    const html = `
+      <h2>✨ CHOOSE A BUFF</h2>
+      <p class="hint">Floor ${Tower.floor} cleared! Pick one buff:</p>
+      <div class="buff-options">
+        ${options.map(b => `
+          <div class="buff-option r-${b.rarity}" onclick="UI.selectBuffOption('${b.id}')">
+            <div class="buff-icon">${b.icon}</div>
+            <div class="buff-name">${b.name}</div>
+            <div class="buff-rarity tiny">${b.rarity}</div>
+          </div>
+        `).join('')}
+      </div>
+      ${Tower.rerolls > 0 ? `<button class="btn" onclick="UI.rerollBuffs()">🔄 Reroll (${Tower.rerolls} left)</button>` : ''}
+    `;
+    openModal(html);
+    UI._buffCallback = callback;
+    UI._buffOptions = options;
+  },
+
+  selectBuffOption(buffId){
+    const buff = TOWER_BUFFS.find(b => b.id === buffId);
+    if(!buff) return;
+    closeModal();
+    if(UI._buffCallback) UI._buffCallback(buff);
+  },
+
+  rerollBuffs(){
+    if(Tower.rerolls <= 0) return;
+    Tower.rerolls--;
+    closeModal();
+    Tower.showBuffSelection();
+  },
+
+  showTowerGameOver(floor){
+    openModal(`
+      <h2>💀 TOWER RUN ENDED</h2>
+      <p class="center" style="font-size:48px">🗼</p>
+      <p class="center">You reached <b style="color:var(--gold)">Floor ${floor}</b></p>
+      <p class="center tiny">Highest record: Floor ${game.tower.highest}</p>
+      <p class="center tiny">Attempts remaining: ${game.tower.attempts}/3</p>
+      <button class="btn primary mt" onclick="closeModal()">OK</button>
+    `);
+  },
+
+  getElementCenter(elementId){
+    const el = document.getElementById(elementId);
+    const arena = $('#arena');
+    if(!el || !arena) return { x: 0, y: 0 };
+    
+    const rect = el.getBoundingClientRect();
+    const arenaRect = arena.getBoundingClientRect();
+    
+    return {
+      x: rect.left - arenaRect.left + rect.width / 2,
+      y: rect.top - arenaRect.top + rect.height / 2
+    };
+  }
+};
