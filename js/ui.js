@@ -13,15 +13,29 @@ const UI = {
     $('#btnSpeed').textContent = '×'+game.settings.speed; saveGame(true);
   },
   pageStage(d){
-    const max = Math.floor((game.campaign.stage-1)/CONFIG.stagesPerPage);
-    this.page = clamp(this.page+d, 0, max); this.renderCampaign();
+    const max = Math.floor((CAMPAIGN_MAX - 1) / CONFIG.stagesPerPage);
+    this.page = clamp(this.page + d, 0, max);w
+    this.renderCampaign();
   },
 
   /* ---------- master render ---------- */
   renderAll(){
-    $('#wGold').textContent   = fmt(game.player.gold);
-    $('#wGems').textContent   = fmt(game.player.gems);
+    const newPower = teamPower();
+    const oldPower = parseInt($('#wPower').textContent.replace(/[^0-9]/g, '')) || 0;
+
+    // Update wallet display (standard format)
+    $('#wPower').textContent = fmt(newPower);
+    $('#wGold').textContent = fmt(game.player.gold);
+    $('#wGems').textContent = fmt(game.player.gems);
     $('#wShards').textContent = fmt(game.player.shards);
+
+    // Flash effect kalau power berubah
+    if(newPower !== oldPower && oldPower > 0){
+      const powerSpan = $('#wPower').parentElement;
+      powerSpan.classList.add('changed');
+      setTimeout(() => powerSpan.classList.remove('changed'), 500);
+    }
+    
     $('#chkAuto').checked     = game.settings.autoContinue;
     $('#btnSpeed').textContent= '×'+game.settings.speed;
     this.renderTeam(); this.renderHeroes(); this.renderInventory();
@@ -31,6 +45,7 @@ const UI = {
     this.renderLogin();
     this.renderArena();
     this.renderTower();
+    if(this.renderPets) this.renderPets();
   },
 
   renderQuests(){
@@ -100,7 +115,7 @@ const UI = {
       }
       box.appendChild(d);
     }
-    $('#teamPower').textContent = fmt(teamPower());
+    // $('#teamPower').textContent = fmt(teamPower());
   },
 
   // Update pickHero
@@ -161,6 +176,30 @@ const UI = {
         <div class="tiny">empty</div></div>`;
     }).join('');
 
+    // Selepas equipment grid, tambah:
+    const stats = heroStats(h);
+    if(stats.activeSets.length > 0){
+      html += `
+        <h3 class="mt">🎯 ACTIVE SET BONUSES</h3>
+        <div class="set-bonuses">
+          ${stats.activeSets.map(set => `
+            <div class="set-bonus">
+              <span class="set-icon">${set.icon}</span>
+              <span class="set-name">${set.name} (${set.pieces}-piece)</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // Selepas equipment grid, tambah:
+    html += `
+      <div class="row mt">
+        <button class="btn primary small" onclick="autoEquipHero('${h.uid}')">⚡ AUTO EQUIP</button>
+        <button class="btn small" onclick="autoEquipAll()">⚡ AUTO ALL HEROES</button>
+      </div>
+    `;
+
     openModal(`
       <div class="portrait">${t.icon}</div>
       <h2>${t.name}</h2>
@@ -217,7 +256,13 @@ const UI = {
 
   renderInventory(){
     const box = $('#invList');
-    if(!game.inventory.length){ box.innerHTML = '<p class="hint">Inventory kosong — lawan stage untuk drop.</p>'; return; }
+    if(!game.inventory.length){
+      box.innerHTML = `
+        <p class="hint">Inventory kosong — lawan stage untuk drop.</p>
+        <button class="btn primary" onclick="autoEquipAll()">⚡ AUTO EQUIP ALL HEROES</button>
+      `;
+      return;
+    }
     const order = {legendary:0,epic:1,rare:2,uncommon:3,common:4};
     box.innerHTML = [...game.inventory].sort((a,b)=>order[gearTpl(a).rarity]-order[gearTpl(b).rarity] || b.enhance-a.enhance)
       .map(i=>{
@@ -228,6 +273,11 @@ const UI = {
           <span>${g.icon} <b>${g.name} +${i.enhance}</b><br><small class="dim">${stat}${owner?` · 🔒 ${heroTpl(owner).name}`:''}</small></span>
           <button class="btn small danger" onclick="sellItem('${i.uid}')">Jual ${fmt(sellValue(i))}</button></div>`;
       }).join('');
+
+    // Add auto equip button at top
+    box.innerHTML = `
+      <button class="btn primary" onclick="autoEquipAll()" style="margin-bottom:10px">⚡ AUTO EQUIP ALL HEROES</button>
+    ` + box.innerHTML;
   },
 
   renderSummon(){
@@ -359,22 +409,41 @@ const UI = {
   },
 
   renderCampaign(){
-    const per = CONFIG.stagesPerPage, start = this.page*per+1;
-    $('#stageTitle').textContent = `🗺️ STAGE ${start}–${start+per-1} (Max ${game.campaign.stage})`;
+    const per = CONFIG.stagesPerPage;
+    const start = this.page * per + 1;
+    const end = Math.min(start + per - 1, CAMPAIGN_MAX);
+    const chapter = getChapter(start);
+
+    $('#stageTitle').textContent =
+      `${chapter.icon} ${chapter.name} — Stage ${start}–${end} / ${CAMPAIGN_MAX}`;
+
     let html = '';
-    for(let n=start;n<start+per;n++){
-      const boss = n%5===0, cleared = game.campaign.cleared.includes(n);
-      const locked = n>game.campaign.stage, current = n===game.campaign.selected;
+
+    for(let n=start; n<=end; n++){
       const s = getStage(n);
-      html += `<div class="stage${cleared?' cleared':''}${boss?' boss':''}${locked?' locked':''}${current?' current':''}"
-        ${locked?'':`onclick="UI.selectStage(${n})"`}>
-        <b>${n}</b><small>${boss?'BOSS':'Lv.'+s.level}</small><small>${fmt(s.gold)}💰</small></div>`;
+      const cleared = game.campaign.cleared.includes(n);
+      const locked = n > game.campaign.stage;
+      const current = n === game.campaign.selected;
+
+      html += `
+        <div class="stage${cleared?' cleared':''}${s.isBoss?' boss':''}${locked?' locked':''}${current?' current':''}"
+          ${locked?'':`onclick="UI.selectStage(${n})"`}>
+          <b>${n}</b>
+          <small>${s.isBoss?'BOSS':'Lv.'+s.level}</small>
+          <small>${fmt(s.gold)}💰</small>
+        </div>
+      `;
     }
+
     $('#stageGrid').innerHTML = html;
   },
+
   selectStage(n){
-    game.campaign.selected = n; saveGame(true);
-    this.renderCampaign(); toast(`Stage ${n} dipilih`); this.switchTab('battle');
+    game.campaign.selected = n;
+    saveGame(true);
+    this.renderCampaign();
+    toast(`Stage ${n} dipilih`);
+    this.switchTab('battle');
   },
 
   renderDungeons(){
@@ -529,6 +598,10 @@ const UI = {
       </div>`).join('');
     
     const e = Battle.enemy;
+
+    // Calculate enemy power
+    const enemyPower = Math.floor(e.hp * 0.5 + e.atk * 4 + e.def * 3);
+
     const enemyDiv = document.createElement('div');
     enemyDiv.className = 'enemy-sprite' + (e.isBoss?' boss':'');
     enemyDiv.id = 'enemySprite';
@@ -539,12 +612,29 @@ const UI = {
     $('#battleStage').textContent = Battle.mode==='dungeon'
       ? `🏰 ${DUNGEONS.find(d=>d.id===Battle.dungeonId).name}`
       : `🗺️ Stage ${Battle.enemy.stage}${Battle.enemy.isBoss?' · BOSS':''}`;
+
+    // Add power comparison
+    const myPower = teamPower();
+    const powerDiff = myPower - enemyPower;
+    const powerColor = powerDiff > 0 ? '#00ffcc' : powerDiff < -500 ? '#ff007f' : '#ffcc00';
+    
+    $('#battleStage').innerHTML = `
+      <span>${Battle.mode==='dungeon' ? `🏰 ${DUNGEONS.find(d=>d.id===Battle.dungeonId).name}` : `🗺️ Stage ${Battle.enemy.stage}${Battle.enemy.isBoss?' · BOSS':''}`}</span>
+      <span style="font-size:10px;color:${powerColor}">
+        ⚔️ ${fmt(myPower)} vs ${fmt(enemyPower)} ${powerDiff > 0 ? '▲' : powerDiff < 0 ? '▼' : '='}
+      </span>
+    `;
   },
   updateHud(){
     Battle.team.forEach(h=>{
       const bar = $('#hp-'+h.uid), node = $('#bh-'+h.uid), cd = $('#cd-'+h.uid);
       if(bar) bar.style.width = Math.max(0, h.hp/h.maxHp*100)+'%';
-      if(node) node.classList.toggle('dead', !h.alive);
+      if(node){
+        node.classList.toggle('dead', !h.alive);
+        // NEW: Show buff indicator
+        node.classList.toggle('buffed', h.buffTurns > 0);
+        if(h.buffTurns > 0) h.buffTurns--;
+      }
       if(cd) cd.textContent = h.cd>0 ? h.cd+'s' : '';
     });
     const e = Battle.enemy; if(!e) return;

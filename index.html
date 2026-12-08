@@ -13,6 +13,7 @@
   <header class="topbar">
     <div class="brand">⚡ NEON HEROES</div>
     <div class="wallet">
+      <span>⚔️ <b id="wPower">0</b></span>
       <span>💰 <b id="wGold">0</b></span>
       <span>💎 <b id="wGems">0</b></span>
       <span>✨ <b id="wShards">0</b></span>
@@ -22,6 +23,7 @@
   <nav class="tabs" id="tabs">
     <button class="tab active" data-tab="team">👥<span>Team</span></button>
     <button class="tab" data-tab="heroes">🦸<span>Heroes</span></button>
+    <button class="tab" data-tab="pets">🐾<span>Pets</span></button>
     <button class="tab" data-tab="summon">🎲<span>Summon</span></button>
     <button class="tab" data-tab="campaign">🗺️<span>Stage</span></button>
     <button class="tab" data-tab="dungeon">🏰<span>Dungeon</span></button>
@@ -53,6 +55,11 @@
       <div class="grid3" id="heroesGrid"></div>
       <h3 class="mt">🎒 INVENTORY</h3>
       <div id="invList"></div>
+    </section>
+
+    <section class="panel" id="tab-pets">
+      <h3>🐾 PETS</h3>
+      <div id="petBox"></div>
     </section>
 
     <!-- Replace summon panel dengan ni: -->
@@ -142,6 +149,16 @@
       </div>
       <h3 class="mt">📊 STATS</h3>
       <div id="statsList"></div>
+      <h3 class="mt">🔊 AUDIO SETTINGS</h3>
+      <label class="check">
+        <input type="checkbox" id="chkAudio" onchange="Audio.toggle();this.checked=Audio.enabled" checked>
+        Enable Sound Effects
+      </label>
+      <div style="margin-top:8px;">
+        <label style="font-size:11px;color:var(--dim)">Volume:</label>
+        <input type="range" id="volumeSlider" min="0" max="100" value="50" 
+          onchange="Audio.setVolume(this.value/100)" style="width:100%">
+      </div>
       <h3 class="mt">💾 SAVE DATA</h3>
       <div class="row">
         <button class="btn small" onclick="saveGame()">Save Now</button>
@@ -164,10 +181,13 @@
 <script src="js/heroes.js"></script>
 <script src="js/gacha.js"></script>
 <script src="js/sprites.js"></script>
-<script src="js/effects.js"></script>  <!-- NEW -->
+<script src="js/audio.js"></script>
+<script src="js/effects.js"></script>
 <script src="js/battle.js"></script>
-<script src="js/ui.js"></script>
 <script src="js/tower.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/pets.js"></script>
+<script src="js/tutorial.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -9,16 +9,75 @@ function itemStats(it){
 }
 
 function heroStats(h){
-  const t = heroTpl(h), star = 1 + (h.stars-1)*0.22;
+  const t = heroTpl(h);
+  const star = 1 + (h.stars - 1) * 0.22;
+
   let hp  = (t.hp  + (h.level-1)*11) * star;
   let atk = (t.atk + (h.level-1)*2.4) * star;
   let def = (t.def + (h.level-1)*1.1) * star;
+
+  let crit = 0.15;
+  let lifesteal = 0;
+  let healBonus = 0;
+  let fireDmg = 0, waterDmg = 0, windDmg = 0, earthDmg = 0;
+  let activeSets = [];
+
+  // Equipment stats
   for(const s of SLOTS){
     const it = h.slots[s] && getItem(h.slots[s]);
     if(!it) continue;
-    const b = itemStats(it); hp += b.hp; atk += b.atk; def += b.def;
+    const b = itemStats(it);
+    hp += b.hp;
+    atk += b.atk;
+    def += b.def;
   }
-  return { hp:Math.floor(hp), atk:Math.floor(atk), def:Math.floor(def) };
+
+  // Set bonuses
+  if(typeof getSetBonuses === 'function'){
+    const set = getSetBonuses(h);
+    const b = set.bonuses || {};
+    hp += b.hp || 0;
+    atk += b.atk || 0;
+    def += b.def || 0;
+    crit += b.crit || 0;
+    lifesteal += b.lifesteal || 0;
+    fireDmg += b.fireDmg || 0;
+    waterDmg += b.waterDmg || 0;
+    windDmg += b.windDmg || 0;
+    earthDmg += b.earthDmg || 0;
+    activeSets = set.activeSets || [];
+  }
+
+  // Pet bonuses
+  const pet = (typeof getPetBonuses === 'function')
+    ? getPetBonuses()
+    : {};
+
+  hp  = (hp  + (pet.hp  || 0)) * (1 + (pet.hpPct  || 0));
+  atk = (atk + (pet.atk || 0)) * (1 + (pet.atkPct || 0));
+  def = (def + (pet.def || 0)) * (1 + (pet.defPct || 0));
+
+  crit += pet.crit || 0;
+  lifesteal += pet.lifesteal || 0;
+  healBonus += pet.healBonus || 0;
+  fireDmg += pet.fireDmg || 0;
+  waterDmg += pet.waterDmg || 0;
+  windDmg += pet.windDmg || 0;
+  earthDmg += pet.earthDmg || 0;
+
+  return {
+    hp: Math.floor(hp),
+    atk: Math.floor(atk),
+    def: Math.floor(def),
+    crit,
+    lifesteal,
+    healBonus,
+    fireDmg,
+    waterDmg,
+    windDmg,
+    earthDmg,
+    activeSets
+  };
 }
 const heroPower = h => { const s=heroStats(h); return Math.floor(s.atk*4 + s.hp*0.6 + s.def*3); };
 const teamPower = () => game.team.filter(Boolean).reduce((a,u)=>{const h=getHero(u);return a+(h?heroPower(h):0);},0);
@@ -97,4 +156,89 @@ function rollEquip(stage, lucky){
   if(!pool.length) pool = GEAR;
   updateQuestProgress('collect');
   return addItem(pick(pool).id, 0);
+}
+
+/* ============================================================
+   AUTO EQUIP SYSTEM
+   ============================================================ */
+
+function autoEquipHero(heroUid){
+  const h = getHero(heroUid);
+  if(!h) return;
+  
+  let equipped = 0;
+  
+  // For each slot, find best available item
+  for(const slot of SLOTS){
+    const currentItem = h.slots[slot] && getItem(h.slots[slot]);
+    
+    // Get all available items for this slot (not equipped by others)
+    const available = game.inventory.filter(item => {
+      const tpl = gearTpl(item);
+      if(tpl.slot !== slot) return false;
+      if(item.equippedBy && item.equippedBy !== heroUid) return false;
+      return true;
+    });
+    
+    if(available.length === 0) continue;
+    
+    // Score each item
+    const scored = available.map(item => {
+      const stats = itemStats(item);
+      const score = (stats.atk || 0) * 2 + (stats.hp || 0) * 0.5 + (stats.def || 0) * 1.5;
+      return { item, score };
+    });
+    
+    // Sort by score descending
+    scored.sort((a, b) => b.score - a.score);
+    const best = scored[0];
+    
+    // Check if better than current
+    if(!currentItem || best.score > scoreItem(currentItem)){
+      // Unequip current if exists
+      if(currentItem){
+        currentItem.equippedBy = null;
+      }
+      
+      // Equip best
+      if(best.item.equippedBy && best.item.equippedBy !== heroUid){
+        const other = getHero(best.item.equippedBy);
+        if(other) other.slots[slot] = null;
+      }
+      
+      h.slots[slot] = best.item.uid;
+      best.item.equippedBy = heroUid;
+      equipped++;
+    }
+  }
+  
+  if(equipped > 0){
+    toast(`✅ Auto-equipped ${equipped} items for ${heroTpl(h).name}`);
+    saveGame(true);
+    UI.renderAll();
+  } else {
+    toast('ℹ️ No better equipment available');
+  }
+}
+
+function scoreItem(item){
+  const stats = itemStats(item);
+  return (stats.atk || 0) * 2 + (stats.hp || 0) * 0.5 + (stats.def || 0) * 1.5;
+}
+
+function autoEquipAll(){
+  let totalEquipped = 0;
+  
+  game.heroes.forEach(h => {
+    const before = Object.values(h.slots).filter(Boolean).length;
+    autoEquipHero(h.uid);
+    const after = Object.values(h.slots).filter(Boolean).length;
+    totalEquipped += (after - before);
+  });
+  
+  if(totalEquipped > 0){
+    toast(`✅ Auto-equipped all heroes!`);
+  } else {
+    toast('ℹ️ No better equipment available');
+  }
 }

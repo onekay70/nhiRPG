@@ -9,11 +9,49 @@ body{font-family:'Courier New',ui-monospace,monospace;background:radial-gradient
 .app{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--cy);border-radius:14px;
   padding:12px;box-shadow:0 0 30px #00ffcc22;height:fit-content}
 
-/* header */
-.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
-.brand{color:var(--pk);font-weight:bold;letter-spacing:1px;text-shadow:0 0 12px var(--pk);font-size:15px}
-.wallet{display:flex;gap:8px;font-size:11px;background:var(--card);padding:6px 8px;border-radius:8px;border:1px solid var(--line)}
-.wallet b{color:var(--gold)}
+/* Top bar - standard wallet display */
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-bottom:10px;
+}
+
+.brand{
+  color:var(--pk);
+  font-weight:bold;
+  letter-spacing:1px;
+  text-shadow:0 0 12px var(--pk);
+  font-size:15px;
+}
+
+.wallet{
+  display:flex;
+  gap:10px;
+  font-size:11px;
+  background:var(--card);
+  padding:6px 10px;
+  border-radius:8px;
+  border:1px solid var(--line);
+}
+
+.wallet span{
+  display:flex;
+  align-items:center;
+  gap:3px;
+  white-space:nowrap;
+}
+
+.wallet b{
+  color:var(--gold);
+  font-size:12px;
+}
+
+/* Team power - highlight dengan color berbeza */
+.wallet span:first-child b{
+  color:var(--cy);
+}
 
 /* tabs */
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px}
@@ -182,6 +220,21 @@ h3{color:var(--gold);font-size:13px;letter-spacing:1px;margin-bottom:8px}
   color:var(--pu);
   height:12px;
   margin-top:2px;
+}
+
+/* Buff indicator on heroes */
+.bhero.buffed::after{
+  content:'🛡️';
+  position:absolute;
+  top:-10px;
+  right:-10px;
+  font-size:16px;
+  animation:buffPulse 1s infinite;
+}
+
+@keyframes buffPulse{
+  0%,100%{transform:scale(1);opacity:1}
+  50%{transform:scale(1.3);opacity:0.7}
 }
 
 .bhero.dead{
@@ -1071,4 +1124,387 @@ h3{color:var(--gold);font-size:13px;letter-spacing:1px;margin-bottom:8px}
 
 ::-webkit-scrollbar-thumb:hover{
   background:#00ffaa;
+}
+
+/* ============================================================
+   TUTORIAL SYSTEM STYLES
+   ============================================================ */
+
+.tutorial-dialog{
+  position:fixed;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%);
+  background:linear-gradient(135deg, rgba(12,12,24,0.98), rgba(26,26,62,0.98));
+  border:2px solid var(--cy);
+  border-radius:12px;
+  padding:20px;
+  max-width:400px;
+  z-index:1000;
+  box-shadow:0 0 30px rgba(0,255,204,0.5);
+  animation:dialogSlideUp 0.4s ease-out;
+}
+
+.tutorial-dialog.waiting{
+  border-color:var(--gold);
+  box-shadow:0 0 30px rgba(255,204,0,0.5);
+}
+
+@keyframes dialogSlideUp{
+  from{transform:translateX(-50%) translateY(100px);opacity:0}
+  to{transform:translateX(-50%) translateY(0);opacity:1}
+}
+
+.tutorial-title{
+  font-size:16px;
+  font-weight:bold;
+  color:var(--gold);
+  margin-bottom:10px;
+  text-align:center;
+}
+
+.tutorial-message{
+  font-size:13px;
+  color:var(--txt);
+  line-height:1.6;
+  margin-bottom:15px;
+  text-align:center;
+}
+
+.tutorial-buttons{
+  display:flex;
+  gap:10px;
+  justify-content:center;
+}
+
+.tutorial-highlight{
+  animation:highlightPulse 1.5s ease-in-out infinite;
+  position:relative;
+  z-index:100;
+}
+
+@keyframes highlightPulse{
+  0%,100%{box-shadow:0 0 20px rgba(0,255,204,0.6)}
+  50%{box-shadow:0 0 40px rgba(0,255,204,1), 0 0 60px rgba(0,255,204,0.5)}
+}
+
+.tutorial-arrow{
+  position:fixed;
+  width:20px;
+  height:20px;
+  border-left:3px solid var(--cy);
+  border-bottom:3px solid var(--cy);
+  transform:rotate(-45deg);
+  animation:arrowBounce 1s ease-in-out infinite;
+  z-index:999;
+  pointer-events:none;
+}
+
+@keyframes arrowBounce{
+  0%,100%{transform:rotate(-45deg) translateY(0)}
+  50%{transform:rotate(-45deg) translateY(-8px)}
+}
+
+/* Set bonuses display */
+.set-bonuses{
+  display:grid;
+  gap:6px;
+}
+
+.set-bonus{
+  background:linear-gradient(135deg, rgba(255,204,0,0.1), rgba(255,140,0,0.1));
+  border:1px solid var(--gold);
+  border-radius:8px;
+  padding:8px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:11px;
+}
+
+.set-icon{
+  font-size:20px;
+}
+
+.set-name{
+  color:var(--gold);
+  font-weight:bold;
+}
+
+/* ============================================================
+   PETS
+   ============================================================ */
+
+.pet-header{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:12px;
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:10px;
+}
+
+.pet-bonus-box{
+  background:linear-gradient(135deg,rgba(0,255,204,.08),rgba(168,85,247,.08));
+  border:1px solid var(--cy);
+  border-radius:10px;
+  padding:10px;
+  font-size:11px;
+  line-height:1.6;
+}
+
+.pet-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:8px;
+}
+
+.pet-card{
+  background:var(--card);
+  border:2px solid var(--line);
+  border-radius:12px;
+  padding:10px;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+}
+
+.pet-card.active{
+  border-color:var(--gold);
+  box-shadow:0 0 18px rgba(255,204,0,.35);
+}
+
+.pet-card.active::before{
+  content:'ACTIVE';
+  position:absolute;
+  top:5px;
+  right:5px;
+  font-size:8px;
+  color:#000;
+  background:var(--gold);
+  padding:2px 5px;
+  border-radius:8px;
+  font-weight:bold;
+}
+
+.pet-icon{
+  font-size:42px;
+  filter:drop-shadow(0 0 12px currentColor);
+  animation:petFloat 2.5s ease-in-out infinite;
+}
+
+.pet-name{
+  font-size:12px;
+  font-weight:bold;
+  color:var(--gold);
+  margin-top:4px;
+}
+
+@keyframes petFloat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-5px)}
+}
+
+/* Campaign chapter feel */
+.stage.boss{
+  background:linear-gradient(135deg,rgba(255,46,136,.16),rgba(21,21,42,.95));
+}
+.stage.current{
+  animation:stagePulse 1.5s ease-in-out infinite;
+}
+@keyframes stagePulse{
+  0%,100%{box-shadow:0 0 8px rgba(0,255,204,.4)}
+  50%{box-shadow:0 0 18px rgba(0,255,204,.9)}
+}
+
+/* ============================================================
+   CAMPAIGN CHAPTER THEMES
+   ============================================================ */
+
+/* Chapter 1: Neon Outskirts */
+.arena.theme-neon{
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(0,255,204,0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 0%, rgba(255,46,136,0.1) 0%, transparent 50%),
+    linear-gradient(180deg, #0a0a1f 0%, #1a1a2e 100%);
+}
+
+.arena.theme-neon::before{
+  background:
+    repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,255,204,0.05) 3px, rgba(0,255,204,0.05) 4px),
+    repeating-linear-gradient(90deg, transparent, transparent 3px, rgba(255,46,136,0.03) 3px, rgba(255,46,136,0.03) 4px);
+}
+
+/* Chapter 2: Cyber Jungle */
+.arena.theme-jungle{
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(34,197,94,0.2) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 0%, rgba(16,185,129,0.15) 0%, transparent 50%),
+    linear-gradient(180deg, #0a1f0a 0%, #1a2e1a 100%);
+}
+
+.arena.theme-jungle::before{
+  background:
+    repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(34,197,94,0.08) 5px, rgba(34,197,94,0.08) 6px),
+    repeating-linear-gradient(-45deg, transparent, transparent 5px, rgba(16,185,129,0.06) 5px, rgba(16,185,129,0.06) 6px);
+}
+
+/* Chapter 3: Frozen Datacore */
+.arena.theme-ice{
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(147,197,253,0.2) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 0%, rgba(186,230,253,0.15) 0%, transparent 50%),
+    linear-gradient(180deg, #0a1f2e 0%, #1a2e3e 100%);
+}
+
+.arena.theme-ice::before{
+  background:
+    repeating-linear-gradient(0deg, transparent, transparent 4px, rgba(147,197,253,0.1) 4px, rgba(147,197,253,0.1) 5px),
+    repeating-linear-gradient(90deg, transparent, transparent 4px, rgba(186,230,253,0.08) 4px, rgba(186,230,253,0.08) 5px);
+}
+
+/* Chapter 4: Inferno Reactor */
+.arena.theme-fire{
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(251,146,60,0.25) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 0%, rgba(239,68,68,0.2) 0%, transparent 50%),
+    linear-gradient(180deg, #1f0a0a 0%, #2e1a1a 100%);
+}
+
+.arena.theme-fire::before{
+  background:
+    repeating-linear-gradient(30deg, transparent, transparent 4px, rgba(251,146,60,0.12) 4px, rgba(251,146,60,0.12) 5px),
+    repeating-linear-gradient(-30deg, transparent, transparent 4px, rgba(239,68,68,0.1) 4px, rgba(239,68,68,0.1) 5px);
+}
+
+/* Chapter 5: Void Citadel */
+.arena.theme-void{
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(168,85,247,0.25) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 0%, rgba(147,51,234,0.2) 0%, transparent 50%),
+    linear-gradient(180deg, #0a0a1f 0%, #1a0a2e 100%);
+}
+
+.arena.theme-void::before{
+  background:
+    repeating-conic-gradient(from 0deg at 50% 50%, transparent 0deg, transparent 10deg, rgba(168,85,247,0.08) 10deg, rgba(168,85,247,0.08) 20deg);
+  animation:voidRotate 30s linear infinite;
+}
+
+@keyframes voidRotate{
+  from{transform:rotate(0deg)}
+  to{transform:rotate(360deg)}
+}
+
+/* Chapter theme particles */
+.arena.theme-neon .bg-particle{background:rgba(0,255,204,0.5)}
+.arena.theme-jungle .bg-particle{background:rgba(34,197,94,0.5)}
+.arena.theme-ice .bg-particle{background:rgba(147,197,253,0.5)}
+.arena.theme-fire .bg-particle{background:rgba(251,146,60,0.5)}
+.arena.theme-void .bg-particle{background:rgba(168,85,247,0.5)}
+
+/* Chapter indicator */
+.chapter-indicator{
+  position:absolute;
+  top:8px;
+  left:8px;
+  background:rgba(0,0,0,0.7);
+  border:1px solid var(--cy);
+  border-radius:8px;
+  padding:4px 10px;
+  font-size:10px;
+  color:var(--cy);
+  z-index:5;
+  backdrop-filter:blur(5px);
+}
+
+/* ============================================================
+   PET BATTLE COMPANION (TEPI KIRI - PARAS HEROES)
+   ============================================================ */
+
+.battle-pet-companion {
+  position: absolute;
+  
+  /* BULAT MERAH NO.1: Tepi kiri, paras heroes */
+  left: 0%;        /* ← dari 4% tukar ke 0% (rapat tepi) */
+  bottom: 25%;     /* kekal sama */
+  
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  
+  z-index: 8;
+  pointer-events: none;
+  animation: petFloatSide 3s ease-in-out infinite;
+}
+
+.battle-pet-icon {
+  font-size: 36px; /* Kecilkan sikit supaya muat ruang tepi */
+  filter: drop-shadow(0 0 10px rgba(255, 204, 0, 0.7));
+}
+
+.battle-pet-name {
+  font-size: 8px;          /* ← dari 9px */
+  color: #ffcc00;
+  font-weight: bold;
+  text-shadow: 1px 1px 3px #000;
+  margin-top: 3px;
+  background: rgba(0,0,0,0.7);
+  padding: 2px 5px;        /* ← dari 2px 6px */
+  border-radius: 10px;
+  border: 1px solid rgba(255, 204, 0, 0.3);
+  white-space: nowrap;
+}
+
+@keyframes petFloatSide {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* Attack: lompat ke kanan-atas (arah boss dari tepi kiri) */
+.battle-pet-companion.attacking .battle-pet-icon {
+  animation: petLungeFromLeft 0.5s ease-out;
+  filter: drop-shadow(0 0 18px rgba(255, 204, 0, 1)) brightness(1.5);
+}
+
+@keyframes petLungeFromLeft {
+  0%   { transform: translate(0, 0) scale(1); }
+  40%  { transform: translate(35px, -35px) scale(1.25) rotate(15deg); }
+  100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+}
+
+/* Team power display */
+.team-power{
+  background:linear-gradient(135deg, rgba(0,255,204,0.15), rgba(168,85,247,0.15));
+  border:1px solid var(--cy);
+  border-radius:8px;
+  padding:4px 8px;
+  animation:powerPulse 2s ease-in-out infinite;
+}
+
+.team-power b{
+  color:var(--cy);
+  font-size:13px;
+}
+
+@keyframes powerPulse{
+  0%,100%{box-shadow:0 0 8px rgba(0,255,204,0.3)}
+  50%{box-shadow:0 0 15px rgba(0,255,204,0.6)}
+}
+
+/* Power change animation */
+.wallet span:first-child{
+  transition:transform 0.3s;
+}
+
+.wallet span:first-child.changed{
+  animation:powerFlash 0.5s ease-out;
+}
+
+@keyframes powerFlash{
+  0%{transform:scale(1)}
+  50%{transform:scale(1.2);color:var(--cy)}
+  100%{transform:scale(1)}
 }

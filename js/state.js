@@ -42,7 +42,15 @@ function defaultState(){
       titles: []
     },
 
-    _fakeClock: null   // NEW: for dev banner testing
+    pets: {
+      owned: [],
+      equipped: null,
+      essence: 0
+    },
+
+    _fakeClock: null,   // NEW: for dev banner testing
+    
+    tutorialCompleted: false  // NEW
   };
 }
 
@@ -79,7 +87,7 @@ function loadGame(){
     const s = JSON.parse(raw);
     const base = defaultState();
     game = { ...base, ...s };
-    for(const k of ['player','campaign','dungeons','stats','afk','settings'])
+    for(const k of ['player','campaign','dungeons','stats','afk','settings','pets'])
       game[k] = { ...base[k], ...(s[k]||{}) };
     game.heroes    = Array.isArray(s.heroes)    ? s.heroes    : [];
     game.inventory = Array.isArray(s.inventory) ? s.inventory : [];
@@ -124,6 +132,18 @@ function repair(){
   if(game._fakeClock){
     const banner = getActiveBanner();
     if(!banner) game._fakeClock = null; // Reset kalau clock dah outdated
+  }
+
+  game.pets = { owned:[], equipped:null, essence:0, ...(game.pets || {}) };
+  if(!Array.isArray(game.pets.owned)) game.pets.owned = [];
+
+  game.pets.owned = game.pets.owned.filter(p => PETS.some(t => t.id === p.id));
+  game.pets.owned.forEach(p => {
+    p.level = clamp(p.level|0 || 1, 1, PET_MAX_LEVEL);
+  });
+
+  if(game.pets.equipped && !game.pets.owned.some(p => p.uid === game.pets.equipped)){
+    game.pets.equipped = null;
   }
 }
 

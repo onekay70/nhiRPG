@@ -37,10 +37,22 @@ function boot(){
     if(game.dungeons.day !== todayKey()){
       game.dungeons.day = todayKey(); game.dungeons.done = {};
       UI.renderDungeons(); toast('🌅 Dungeon harian direset!');
-    }
+    }aaa
   }, 30000);
 
   document.addEventListener('visibilitychange', ()=>{ if(document.hidden) saveGame(true); });
   window.addEventListener('beforeunload', ()=>saveGame(true));
+
+  // Add click sounds to all buttons
+  document.addEventListener('click', (e) => {
+    if(e.target.closest('.btn, .tab, .card')){
+      Audio.play('click');
+    }
+  });
+
+  // Init tutorial for new players
+  if(!game.tutorialCompleted){
+    setTimeout(() => Tutorial.init(), 1000);
+  }
 }
 boot();

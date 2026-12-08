@@ -27,6 +27,9 @@ const Battle = {
 
     let stage, enemy;
     
+    // Add background particles
+    this.addBackgroundParticles();
+
     if(mode === 'tower'){
       // Tower mode
       const scaling = TOWER_SCALING(towerFloor);
@@ -67,9 +70,31 @@ const Battle = {
       enemy = this.makeEnemy(stage, mode, dungeonId);
     }
     
+    // Selepas setup team, tambah pet companion
+    if(this.mode !== 'arena'){
+      const pet = (typeof getEquippedPet === 'function') ? getEquippedPet() : null;
+      if(pet){
+        const petTpl = PETS.find(p => p.id === pet.id);
+        const petDiv = document.createElement('div');
+        petDiv.className = 'pet-companion';
+        petDiv.id = 'petCompanion';
+        petDiv.innerHTML = `
+          <div class="pet-companion-icon">${petTpl.icon}</div>
+          <div class="pet-companion-name">${petTpl.name}</div>
+        `;
+        
+        // Remove old pet
+        $('#petCompanion')?.remove();
+        
+        // Add to battle team area
+        const teamArea = $('#battleTeam');
+        if(teamArea){
+          teamArea.appendChild(petDiv);
+        }
+      }
+    }
+
     this.enemy = enemy;
-    // Add background particles
-    this.addBackgroundParticles();
 
     // Tower mode: use buffed stats
     if(mode === 'tower'){
@@ -95,40 +120,62 @@ const Battle = {
     });
 
     this.turn = 0; this.active = true; this.token++;
+    this.petCd = 0; // Reset pet cooldown
+    
     const tk = this.token;
     UI.hideResult(); UI.buildBattleFrame(); UI.updateHud(); clearLog();
+    renderBattlePet(); // <--- TAMBAH NI
     log(`⚔️ ${mode==='arena' ? 'ARENA: '+enemy.name : mode==='dungeon' ? DUNGEONS.find(d=>d.id===dungeonId).name : 'Stage '+stage} bermula!`, 'sys');
     this.later(()=>this.round(tk), 500);
   },
 
   addBackgroundParticles(){
+    // Set theme based on stage
     const arena = $('#arena');
-    if(!arena) return;
-    
-    // Remove old particles
-    arena.querySelectorAll('.bg-particle').forEach(p => p.remove());
-    
-    // Add new particles
-    for(let i = 0; i < 15; i++){
-      const particle = document.createElement('div');
-      particle.className = 'bg-particle';
-      particle.style.left = Math.random() * 100 + '%';
-      particle.style.animationDelay = Math.random() * 8 + 's';
-      particle.style.animationDuration = (Math.random() * 4 + 6) + 's';
-      arena.appendChild(particle);
+    if(arena){
+      // Remove old themes
+      arena.classList.remove('theme-neon','theme-jungle','theme-ice','theme-fire','theme-void');
+      
+      // Add new theme
+      if(this.mode === 'campaign' || this.mode === 'tower'){
+        const stage = this.mode === 'tower' ? towerFloor : game.campaign.selected;
+        const chapter = getChapter(stage);
+        arena.classList.add(`theme-${chapter.theme}`);
+        
+        // Add chapter indicator
+        let indicator = arena.querySelector('.chapter-indicator');
+        if(!indicator){
+          indicator = document.createElement('div');
+          indicator.className = 'chapter-indicator';
+          arena.appendChild(indicator);
+        }
+        indicator.textContent = `${chapter.icon} ${chapter.name}`;
+      } else {
+        // Remove indicator for non-campaign modes
+        arena.querySelector('.chapter-indicator')?.remove();
+      }
     }
   },
 
   makeEnemy(stage, mode, dungeonId){
     const s = getStage(stage);
-    const isD = mode==='dungeon';
+    const isD = mode === 'dungeon';
     const d = isD ? DUNGEONS.find(x=>x.id===dungeonId) : null;
-    const hp = Math.floor(s.hp * (isD ? d.hpMult : 1) * (isD?1.5:1));
+    const hp = Math.floor(s.hp * (isD ? d.hpMult : 1) * (isD ? 1.5 : 1));
+
     return {
-      stage, isBoss: isD || s.isBoss, element: pick(Object.keys(ELEMENTS)),
-      name: isD ? d.name.toUpperCase() : (s.isBoss ? `BOSS Lv.${s.level}` : `Glitch Lv.${s.level}`),
-      icon: isD ? d.icon : (s.isBoss ? pick(['👹','🐉','😈','👑']) : pick(['👾','🦇','🐺','🗿','👻'])),
-      hp, maxHp:hp, atk:Math.floor(s.atk*(isD?1.2:1)), def:s.def
+      stage,
+      chapter: s.chapter,
+      chapterName: s.chapterName,
+      theme: s.theme,
+      isBoss: isD || s.isBoss,
+      element: pick(Object.keys(ELEMENTS)),
+      name: isD ? d.name.toUpperCase() : `${s.chapterIcon} ${s.chapterName} ${s.isBoss ? 'BOSS' : 'Enemy'} Lv.${s.level}`,
+      icon: isD ? d.icon : s.icon,
+      hp,
+      maxHp: hp,
+      atk: Math.floor(s.atk * (isD ? 1.2 : 1)),
+      def: s.def
     };
   },
 
@@ -144,7 +191,15 @@ const Battle = {
     this.later(()=>{
       if(!this.guard(tk)) return;
       if(this.enemy.hp<=0) return this.victory();
-      this.enemyTurn(tk);
+      
+      // NEW: Pet Action Phase
+      this.petAction(tk);
+      
+      this.later(()=>{
+        if(!this.guard(tk)) return;
+        if(this.enemy.hp<=0) return this.victory();
+        this.enemyTurn(tk);
+      }, 600); // Delay sikit lepas pet action
     }, delay + 260);
   },
 
@@ -161,6 +216,7 @@ const Battle = {
       
       UI.anim('bh-'+h.uid, 'skill', 600);
       Effects.emitHoly(...UI.getElementCenter('bh-'+target.uid));
+      Audio.play('heal');  // NEW
       UI.dmg(amount, 'heal', 'bh-'+target.uid);
       log(`${h.icon} ${h.skill.name} → ${target.icon} +${amount} HP`, 'you');
       UI.updateHud(); return;
@@ -177,6 +233,7 @@ const Battle = {
       
       // Skill effect
       Effects.skillCast(targetPos.x, targetPos.y, h.element);
+      Audio.play('skill');  // NEW
     } else {
       UI.anim('bh-'+h.uid, 'attacking', 400);
       
@@ -197,12 +254,22 @@ const Battle = {
       type='ele';
     }
 
+    // Pet visual attack (20% chance, visual only)
+    if(chance(0.2)){
+      const petCompanion = $('#petCompanion');
+      if(petCompanion){
+        petCompanion.classList.add('attacking');
+        setTimeout(() => petCompanion.classList.remove('attacking'), 500);
+      }
+    }
+
     const dmg = Math.max(1, Math.floor(raw - this.enemy.def*0.5));
     this.enemy.hp -= dmg;
     
     this.later(()=>{
       UI.anim('enemySprite','hit',400);
       Effects.emitImpact(targetPos.x, targetPos.y, 15);
+      Audio.play(type === 'crit' ? 'crit' : 'hit');  // NEW
       Effects.aura('enemySprite', h.element);
       
       if(type === 'crit'){
@@ -211,7 +278,7 @@ const Battle = {
       
       UI.dmg(dmg, type, 'enemySprite');
     }, 160);
-    
+  
     // Update combo counter
     if(!this.combo) this.combo = 0;
     this.combo++;
@@ -277,6 +344,8 @@ const Battle = {
     if(!this.active) return;
     this.active = false; this.clearTimers();
     
+    Audio.play('victory');  // NEW
+
     if(this.mode === 'tower'){
       Tower.victory();
       return;
@@ -316,8 +385,10 @@ const Battle = {
       if(e.isBoss){ game.stats.bossKills++; gems = 15; }
       if(e.stage === game.campaign.stage){
         if(!game.campaign.cleared.includes(e.stage)) game.campaign.cleared.push(e.stage);
-        game.campaign.stage++;
-        game.campaign.selected = game.campaign.stage;
+        if(game.campaign.stage < CAMPAIGN_MAX){
+          game.campaign.stage++;
+        }
+        game.campaign.selected = Math.min(game.campaign.stage, CAMPAIGN_MAX);
       }
     }
 
@@ -414,5 +485,94 @@ const Battle = {
     UI.hideResult();
     if(this.mode==='dungeon'){ UI.switchTab('dungeon'); return; }
     setTimeout(()=>this.start('campaign'), 200);
+  },
+
+  petAction(tk){
+    const pet = (typeof getEquippedPet === 'function') ? getEquippedPet() : null;
+    if(!pet) return;
+    
+    const tpl = petTpl(pet);
+    const petAtk = getPetBattleAtk(pet);
+    
+    // Cooldown check
+    if(this.petCd > 0){
+      this.petCd--;
+      return;
+    }
+    
+    // Reset CD
+    this.petCd = tpl.actionCd || 3;
+    
+    // Animate pet
+    const petEl = document.getElementById('battle-pet-container');
+    if(petEl) {
+      petEl.classList.add('attacking');
+      setTimeout(() => petEl.classList.remove('attacking'), 500);
+    }
+    
+    // Smart Action Logic
+    const lowestHero = this.team.filter(h=>h.alive).reduce((prev, curr) => 
+      (prev.hp/prev.maxHp < curr.hp/curr.maxHp) ? prev : curr, this.team[0]);
+    
+    const shouldHeal = lowestHero && (lowestHero.hp/lowestHero.maxHp) < (tpl.actionThreshold || 0.4);
+    
+    if(tpl.actionType === 'heal' && shouldHeal){
+      // HEAL ACTION
+      const healAmt = Math.floor(lowestHero.maxHp * tpl.actionMult);
+      lowestHero.hp = Math.min(lowestHero.maxHp, lowestHero.hp + healAmt);
+      
+      UI.dmg(healAmt, 'heal', 'bh-'+lowestHero.uid);
+      log(`🐾 ${tpl.name} heal ${lowestHero.name} +${healAmt} HP!`, 'you');
+      
+    } else if(tpl.actionType === 'buff_def'){
+      // BUFF ACTION
+      applyPetBuff('buff_def', tpl.actionMult, 3);
+      log(`🐾 ${tpl.name} buff team DEF +${Math.round(tpl.actionMult*100)}%!`, 'you');
+      UI.toast(`🛡️ ${tpl.name} DEF Buff!`);
+      
+    } else {
+      // ATTACK ACTION (Default)
+      const dmg = Math.max(1, Math.floor(petAtk * tpl.actionMult));
+      this.enemy.hp -= dmg;
+      
+      const targetPos = UI.getElementCenter('enemySprite');
+      Effects.emitImpact(targetPos.x, targetPos.y, 10);
+      UI.dmg(dmg, 'skill', 'enemySprite'); // Guna style 'skill' (purple)
+      log(`🐾 ${tpl.name} attack! -${dmg} DMG`, 'you');
+      
+      if(this.enemy.hp <= 0){
+        this.later(()=>{ if(this.guard(tk)) this.victory(); }, 400);
+      }
+    }
+    
+    UI.updateHud();
   }
 };
+
+function renderBattlePet() {
+  // Buang pet lama kalau ada
+  const oldPet = document.getElementById('battle-pet-container');
+  if (oldPet) oldPet.remove();
+
+  // Check kalau player ada equip pet
+  const pet = (typeof getEquippedPet === 'function') ? getEquippedPet() : null;
+  if (!pet) return;
+
+  const tpl = PETS.find(p => p.id === pet.id);
+  if (!tpl) return;
+
+  // Create element pet
+  const container = document.createElement('div');
+  container.id = 'battle-pet-container';
+  container.className = 'battle-pet-companion';
+  container.innerHTML = `
+    <div class="battle-pet-icon">${tpl.icon}</div>
+    <div class="battle-pet-name">${tpl.name} Lv.${pet.level}</div>
+  `;
+
+  // Masukkan dalam arena
+  const arena = document.getElementById('arena');
+  if (arena) {
+    arena.appendChild(container);
+  }
+}
