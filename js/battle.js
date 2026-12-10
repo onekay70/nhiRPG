@@ -113,12 +113,6 @@ const Battle = {
       });
     }
 
-    this.team = game.team.filter(Boolean).map(u=>{
-      const h = getHero(u), t = heroTpl(h), s = heroStats(h);
-      return { uid:u, name:t.name, icon:t.icon, element:t.element, skill:t.skill,
-              hp:s.hp, maxHp:s.hp, atk:s.atk, def:s.def, cd:0, alive:true };
-    });
-
     this.turn = 0; this.active = true; this.token++;
     this.petCd = 0; // Reset pet cooldown
     

@@ -336,15 +336,7 @@ function checkArenaDailyReset(){
 }
 
 function canFightArena(){
-  const cooldown = 3 * 60 * 1000; // 3 minit
-  const timeSinceLastFight = Date.now() - game.arena.lastFight;
-  return timeSinceLastFight >= cooldown && game.arena.attempts > 0;
-}
-
-function getArenaCooldown(){
-  const cooldown = 3 * 60 * 1000;
-  const elapsed = Date.now() - game.arena.lastFight;
-  return Math.max(0, cooldown - elapsed);
+  return game.arena.attempts > 0;
 }
 
 function buyArenaShopItem(itemId){

@@ -14,7 +14,7 @@ const UI = {
   },
   pageStage(d){
     const max = Math.floor((CAMPAIGN_MAX - 1) / CONFIG.stagesPerPage);
-    this.page = clamp(this.page + d, 0, max);w
+    this.page = clamp(this.page + d, 0, max);
     this.renderCampaign();
   },
 
@@ -115,7 +115,7 @@ const UI = {
       }
       box.appendChild(d);
     }
-    // $('#teamPower').textContent = fmt(teamPower());
+    const tp = $('#teamPower'); if(tp) tp.textContent = fmt(teamPower());
   },
 
   // Update pickHero
@@ -487,7 +487,6 @@ const UI = {
     
     const rank = getArenaRank();
     const nextRank = ARENA_RANKS.find(r => r.min > game.arena.points);
-    const cooldown = getArenaCooldown();
     const canFight = canFightArena();
     
     let html = `
@@ -522,12 +521,6 @@ const UI = {
     // Opponents
     html += `<h3 class="mt">🎯 OPPONENTS</h3>`;
     
-    if(cooldown > 0){
-      const mins = Math.floor(cooldown / 60000);
-      const secs = Math.floor((cooldown % 60000) / 1000);
-      html += `<p class="hint">⏰ Cooldown: ${mins}:${String(secs).padStart(2,'0')}</p>`;
-    }
-    
     if(game.arena.attempts <= 0){
       html += `<p class="hint">🎫 Tiada attempts lagi. Reset esok!</p>`;
     }
@@ -551,7 +544,7 @@ const UI = {
             Reward: +${opp.reward.coins}🪙 +${opp.reward.pts}pts
           </div>
           <button class="btn small" onclick="UI.fightArena('${opp.uid}')" ${!canFight?'disabled':''}>
-            ${!canFight ? (game.arena.attempts<=0?'NO TICKETS':'COOLDOWN') : '⚔️ FIGHT'}
+            ${!canFight ? 'NO TICKETS' : '⚔️ FIGHT'}
           </button>
         </div>
       `;
@@ -706,7 +699,7 @@ const UI = {
       ['Account Level', accountLevel()], ['Stage tertinggi', game.campaign.stage],
       ['Battle menang', m.battlesWon], ['Boss dibunuh', m.bossKills],
       ['Dungeon clear', m.dungeons], ['Hero dimiliki', m.heroes+'/'+HEROES.length],
-      ['Equipment', m.equips], ['Summon次数', m.summons], ['Total gold', fmt(m.totalGold)],
+      ['Equipment', m.equips], ['Summons', m.summons], ['Total gold', fmt(m.totalGold)],
       ['Team power', fmt(teamPower())]
     ];
     $('#statsList').innerHTML = rows.map(([k,v])=>`<div class="statrow"><span class="dim">${k}</span><b>${v}</b></div>`).join('');

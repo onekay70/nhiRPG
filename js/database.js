@@ -12,7 +12,7 @@ const CONFIG = {
   autosaveMs: 10000,
   pityAt: 50,
   stagesPerPage: 20,
-  devMode: true            // ← set false bila release
+  devMode: false           // ← true hanya masa testing
 };
 
 const HERO_RARITY = {
@@ -34,7 +34,7 @@ const GEAR_RARITY = {
 const ELEMENTS = {
   neutral:{icon:'⚪'}, fire:{icon:'🔥'}, water:{icon:'💧'}, wind:{icon:'🌪️'}, earth:{icon:'🌍'}
 };
-// A强 terhadap B → damage ×1.25
+// Elemen A kuat terhadap B → damage ×1.25
 const STRONG = { fire:'wind', wind:'earth', earth:'water', water:'fire' };
 
 const SLOTS = ['weapon','armor','boots','helmet','ring','amulet'];

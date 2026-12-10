@@ -10,6 +10,7 @@ function boot(){
 
   checkTowerDailyReset();
 
+  Audio.init();
   Effects.init();
   window.addEventListener('resize', () => Effects.resize());
 
@@ -37,7 +38,7 @@ function boot(){
     if(game.dungeons.day !== todayKey()){
       game.dungeons.day = todayKey(); game.dungeons.done = {};
       UI.renderDungeons(); toast('🌅 Dungeon harian direset!');
-    }aaa
+    }
   }, 30000);
 
   document.addEventListener('visibilitychange', ()=>{ if(document.hidden) saveGame(true); });

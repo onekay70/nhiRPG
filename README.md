@@ -64,7 +64,7 @@ Game ini 100% client-side, boleh dimainkan terus di browser tanpa perlu server!
 - 5 free attempts per hari
 
 #### Daily Dungeons
-- Gold Dungeon - Farm大量 gold
+- Gold Dungeon - Farm gold banyak
 - EXP Dungeon - Farm hero EXP
 - Equipment Dungeon - Farm rare gear
 - Shard Dungeon - Farm star-up shards

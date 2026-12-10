@@ -129,9 +129,9 @@ function enhanceItem(itemUid, heroUid){
     it.enhance++; 
     updateQuestProgress('enhance');
     toast(`✅ ${gearTpl(it).name} +${it.enhance}`); 
+  } else {
+    toast('❌ Enhance gagal (item selamat)');
   }
-  if(ok){ it.enhance++; toast(`✅ ${gearTpl(it).name} +${it.enhance}`); }
-  else  { toast('❌ Enhance gagal (item selamat)'); }
   saveGame(true); UI.renderAll();
   if(heroUid) UI.itemMenu(heroUid, it.uid);
 }
