@@ -1,0 +1,45 @@
+# Changelog — Enhance Pass (v1.1)
+
+## 🐛 Bug fixes
+**Crash / game-breaking**
+- **Hero Detail tak boleh dibuka** — `html is not defined` dalam `UI.heroDetail`. Ditulis semula (set bonus + Auto Equip kini betul-betul muncul).
+- **Tower crash** — `towerFloor is not defined` dalam `Battle.addBackgroundParticles`.
+- **Medic/heal skill crash** — `Effects.emitHoly(...obj)` spread pada object → seluruh round beku. Dibetulkan.
+- **Pet buff DEF crash** — `UI.toast` tak wujud → battle beku bila pet jenis buff aktif.
+
+**Logik**
+- Tower langsung **skip floor 5, 10, 15…** (buff modal keluar sebelum fight) → milestone reward & title tak pernah dapat. Dibetulkan.
+- Tower buff **Crit / Elemental / Cooldown / Lifesteal / Dodge** sebelum ni tak digunakan dalam combat. Kini berfungsi. Buff "Heal 50%" (tiada kesan) ditukar jadi **Regen 6% HP/turn**.
+- Stat **crit, lifesteal, healBonus, elemental dmg** dari set bonus & pet kini benar-benar guna dalam battle.
+- Pet DEF buff **stack tanpa had** dan tak pernah tamat → kini tak stack, tamat ikut turn.
+- Quest "Clear stage baru" **tak pernah naik progress**.
+- **Login reward boleh claim 7 hari sekaligus** → kini sekali sehari. Kunci minggu (`getWeekKey`) ditukar ke Isnin–Ahad.
+- Pemain baru: **Daily Quest kosong** & **Arena tiada lawan** sehingga hari esok → dijana terus.
+- Selepas Arena, butang NEXT mulakan battle Campaign → kini pulang ke tab Arena. Dungeon/Arena tak auto-continue lagi.
+- Tower: LEAVE tak kena apa-apa & battle tertinggal berjalan; tiada cara sambung run selepas reload → tambah `Tower.leave()` (guna 1 attempt) dan `Tower.resume()` (butang SAMBUNG RUN).
+- Banner Featured akan **kosong selepas Mac 2027** → kini auto-berputar setiap 14 hari.
+- Export save **gagal** bila ada karakter bukan-Latin1 → guna UTF-8 safe (save lama masih boleh diimport).
+- Save lama dengan struktur quests/login/arena/tower tak lengkap → di-merge & di-repair.
+- Audio setting (on/off & volume) kini disimpan dan dipulihkan.
+- Reset harian kini turut berjalan bila game dibiarkan terbuka merentas tengah malam.
+- Combo counter tak reset antara battle; slash effect tak berputar ikut sudut; particle canvas bersaiz 0×0 (tab tersembunyi semasa init) sehingga resize tetingkap → semua zarah tak pernah kelihatan.
+- Cincin boss melebar satu arena; aura elemen berbentuk segi empat/berlian → bulat.
+- Tutorial highlight `.hero-card` tak wujud → `#heroesGrid .card`.
+
+## ✨ Visual / UI / UX
+- **Latar** grid neon bergerak + aurora; HUD melekat di atas; tab dalam grid 2 baris (semua nampak) dengan **titik notifikasi** (quest/achievement/AFK/dungeon/arena/tower boleh claim).
+- Wallet: pill berasingan, **count-up** nombor + kilauan naik/turun.
+- Butang: gradient, **ripple**, sweep shine pada primary, pulse pada claim.
+- Kad hero ikut rarity (gradient), **holo shimmer** untuk SSR/UR.
+- Modal: animasi masuk, butang ✕, tutup dengan ESC. Toast: had 3, fade-out.
+- **Battle**: bar HP berwarna + **jejak ghost**, "✦ READY" pada skill, banner nama skill, musuh spawn-in & **pecah bila mati**, confetti kemenangan, badge LEVEL UP, nombor damage dengan outline/DODGE, reward muncul berperingkat, pet dialih supaya tak tutup hero.
+- **Summon reveal**: portal berputar → hero terbesar muncul (sinar untuk SSR/UR) → kad flip berperingkat + bunyi `rare`.
+- **Hero Detail**: potret dengan sinar rarity, chip info, bar stat berwarna, kad skill.
+- Stage grid: penanda boss ☠, stage semasa berdenyut; quest/achievement boleh-claim diserlahkan.
+- Audio dirombak: noise + tone, throttle, bunyi baru (rare, coin, ok, fail, open), masih 100% Web Audio (tiada fail).
+- Aksesibiliti: `prefers-reduced-motion`, focus ring, safe-area iPhone, layout desktop lebih lebar.
+
+## 📁 Fail baru / diubah
+- Baru: `css/enhance.css`, `js/polish.js`, `CHANGELOG.md`
+- Ditulis semula: `js/audio.js`, `js/effects.js`
+- Dipatch: `battle.js`, `ui.js`, `tower.js`, `state.js`, `gacha.js`, `pets.js`, `database.js`, `utils.js`, `main.js`, `tutorial.js`, `index.html`

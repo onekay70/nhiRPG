@@ -30,13 +30,23 @@ function log(msg, cls=''){
 }
 const clearLog = () => { const b=$('#log'); if(b) b.innerHTML=''; };
 
-function toast(msg, ms=1600){
+function toast(msg, ms=1800){
+  const wrap = $('#toastWrap');
+  while(wrap.children.length >= 3) wrap.firstChild.remove();      // jangan menimbun
   const t = document.createElement('div');
   t.className = 'toast'; t.textContent = msg;
-  $('#toastWrap').appendChild(t);
+  wrap.appendChild(t);
+  setTimeout(()=>t.classList.add('out'), Math.max(0, ms-250));
   setTimeout(()=>t.remove(), ms);
 }
-function openModal(html){ $('#modal').innerHTML = html; $('#modalWrap').classList.add('show'); }
+function openModal(html){
+  const m = $('#modal');
+  m.innerHTML = `<button class="modal-x" aria-label="Tutup" onclick="closeModal()">✕</button>` + html;
+  m.scrollTop = 0;
+  const wrap = $('#modalWrap');
+  if(!wrap.classList.contains('show') && typeof Audio !== 'undefined' && Audio.play) Audio.play('open');
+  wrap.classList.add('show');
+}
 function closeModal(){ $('#modalWrap').classList.remove('show'); }
 function alertModal(title, text){
   openModal(`<h2>${title}</h2><p class="hint" style="font-size:12px">${text}</p>

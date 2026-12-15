@@ -66,7 +66,7 @@ const Tutorial = {
       id: 'equip',
       title: '🛡️ Equipment',
       message: 'Tekan hero untuk buka details, lepas tu equip gear untuk boost stats!',
-      highlight: '.hero-card',
+      highlight: '#heroesGrid .card',
       action: 'openHeroDetail'
     },
     {

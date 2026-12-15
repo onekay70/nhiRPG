@@ -70,56 +70,29 @@ const Battle = {
       enemy = this.makeEnemy(stage, mode, dungeonId);
     }
     
-    // Selepas setup team, tambah pet companion
-    if(this.mode !== 'arena'){
-      const pet = (typeof getEquippedPet === 'function') ? getEquippedPet() : null;
-      if(pet){
-        const petTpl = PETS.find(p => p.id === pet.id);
-        const petDiv = document.createElement('div');
-        petDiv.className = 'pet-companion';
-        petDiv.id = 'petCompanion';
-        petDiv.innerHTML = `
-          <div class="pet-companion-icon">${petTpl.icon}</div>
-          <div class="pet-companion-name">${petTpl.name}</div>
-        `;
-        
-        // Remove old pet
-        $('#petCompanion')?.remove();
-        
-        // Add to battle team area
-        const teamArea = $('#battleTeam');
-        if(teamArea){
-          teamArea.appendChild(petDiv);
-        }
-      }
-    }
-
     this.enemy = enemy;
 
-    // Tower mode: use buffed stats
-    if(mode === 'tower'){
-      this.team = game.team.filter(Boolean).map(u=>{
-        const h = getHero(u), t = heroTpl(h);
-        const s = Tower.getBuffedStats(h);
-        return { uid:u, name:t.name, icon:t.icon, element:t.element, skill:t.skill,
-                hp:s.hp, maxHp:s.hp, atk:s.atk, def:s.def, cd:0, alive:true,
-                crit:s.crit, eleMult:s.eleMult, cdReduce:s.cdReduce, lifesteal:s.lifesteal, dodge:s.dodge };
-      });
-    } else {
-      this.team = game.team.filter(Boolean).map(u=>{
-        const h = getHero(u), t = heroTpl(h), s = heroStats(h);
-        return { uid:u, name:t.name, icon:t.icon, element:t.element, skill:t.skill,
-                hp:s.hp, maxHp:s.hp, atk:s.atk, def:s.def, cd:0, alive:true };
-      });
-    }
+    // Bina team (tower guna stat + buff roguelite; mode lain guna heroStats biasa)
+    this.team = game.team.filter(Boolean).map(u=>{
+      const h = getHero(u), t = heroTpl(h);
+      const s = mode === 'tower' ? Tower.getBuffedStats(h) : heroStats(h);
+      return { uid:u, name:t.name, icon:t.icon, element:t.element, skill:t.skill, rarity:t.rarity,
+        hp:s.hp, maxHp:s.hp, atk:s.atk, def:s.def, cd:0, alive:true,
+        crit: s.crit ?? 0.15, lifesteal: s.lifesteal || 0, healBonus: s.healBonus || 0,
+        eleMult: s.eleMult || 1, cdReduce: s.cdReduce || 0, dodge: s.dodge || 0, regen: s.regen || 0,
+        dmgBonus:{ fire:s.fireDmg||0, water:s.waterDmg||0, wind:s.windDmg||0, earth:s.earthDmg||0 },
+        buffTurns:0, buffDef:0 };
+    });
 
     this.turn = 0; this.active = true; this.token++;
+    this.combo = 0; clearTimeout(this.comboTimeout); $('#arena .combo-counter')?.remove();
     this.petCd = 0; // Reset pet cooldown
     
     const tk = this.token;
     UI.hideResult(); UI.buildBattleFrame(); UI.updateHud(); clearLog();
+    Effects.resize();
     renderBattlePet(); // <--- TAMBAH NI
-    log(`⚔️ ${mode==='arena' ? 'ARENA: '+enemy.name : mode==='dungeon' ? DUNGEONS.find(d=>d.id===dungeonId).name : 'Stage '+stage} bermula!`, 'sys');
+    log(`⚔️ ${UI.battleTitle()} bermula!`, 'sys');
     this.later(()=>this.round(tk), 500);
   },
 
@@ -132,7 +105,7 @@ const Battle = {
       
       // Add new theme
       if(this.mode === 'campaign' || this.mode === 'tower'){
-        const stage = this.mode === 'tower' ? towerFloor : game.campaign.selected;
+        const stage = this.mode === 'tower' ? this.towerFloor : game.campaign.selected;
         const chapter = getChapter(stage);
         arena.classList.add(`theme-${chapter.theme}`);
         
@@ -176,6 +149,7 @@ const Battle = {
   round(tk){
     if(!this.guard(tk)) return;
     this.turn++;
+    this.tickStatus();
     let delay = 0;
     this.team.forEach(h=>{
       if(!h.alive) return;
@@ -197,20 +171,40 @@ const Battle = {
     }, delay + 260);
   },
 
+  /* Regen (tower buff) + tamat buff sementara */
+  tickStatus(){
+    this.team.forEach(h=>{
+      if(!h.alive) return;
+      if(h.regen > 0 && h.hp < h.maxHp){
+        const amt = Math.max(1, Math.floor(h.maxHp * h.regen));
+        h.hp = Math.min(h.maxHp, h.hp + amt);
+        UI.dmg(amt, 'heal', 'bh-'+h.uid);
+      }
+      if(h.buffTurns > 0){
+        h.buffTurns--;
+        if(h.buffTurns === 0 && h.buffDef){ h.def = Math.max(0, h.def - h.buffDef); h.buffDef = 0; }
+      }
+    });
+    UI.updateHud();
+  },
+
   heroTurn(h, tk){
     if(h.cd>0) h.cd--;
     const useSkill = h.cd===0 && chance(.55);
+    const skillCd = () => Math.max(1, h.skill.cd - (h.cdReduce||0));
 
     // HEAL
     if(useSkill && h.skill.heal){
-      const amount = Math.floor(h.maxHp * h.skill.heal);
+      const amount = Math.floor(h.maxHp * h.skill.heal * (1 + (h.healBonus||0)));
       const target = this.team.filter(x=>x.alive).sort((a,b)=>a.hp/a.maxHp - b.hp/b.maxHp)[0] || h;
       target.hp = Math.min(target.maxHp, target.hp + amount);
-      h.cd = h.skill.cd;
-      
+      h.cd = skillCd();
+
       UI.anim('bh-'+h.uid, 'skill', 600);
-      Effects.emitHoly(...UI.getElementCenter('bh-'+target.uid));
-      Audio.play('heal');  // NEW
+      UI.skillBanner(h.skill.name, h.element);
+      const tp = UI.getElementCenter('bh-'+target.uid);
+      Effects.emitHoly(tp.x, tp.y);
+      Audio.play('heal');
       UI.dmg(amount, 'heal', 'bh-'+target.uid);
       log(`${h.icon} ${h.skill.name} → ${target.icon} +${amount} HP`, 'you');
       UI.updateHud(); return;
@@ -218,39 +212,38 @@ const Battle = {
 
     let raw = h.atk, type = 'normal';
     const targetPos = UI.getElementCenter('enemySprite');
-    
+
     if(useSkill){
       raw *= h.skill.mult;
       type='skill';
-      h.cd=h.skill.cd;
+      h.cd = skillCd();
       UI.anim('bh-'+h.uid,'skill',600);
-      
-      // Skill effect
+      UI.skillBanner(h.skill.name, h.element);
       Effects.skillCast(targetPos.x, targetPos.y, h.element);
-      Audio.play('skill');  // NEW
+      Audio.play('skill');
     } else {
       UI.anim('bh-'+h.uid, 'attacking', 400);
-      
-      // Slash effect
       const heroPos = UI.getElementCenter('bh-'+h.uid);
       Effects.slash(targetPos.x, targetPos.y, Math.atan2(targetPos.y - heroPos.y, targetPos.x - heroPos.x) * 180 / Math.PI);
     }
-    
-    if(chance(.15)){
+
+    if(chance(h.crit)){
       raw *= 2;
       if(type==='normal') type='crit';
     }
-    
+
     let ele = false;
     if(STRONG[h.element] === this.enemy.element){
-      raw *= 1.25;
+      raw *= 1.25 * h.eleMult;
       ele = true;
-      type='ele';
+      if(type==='normal') type='ele';
     }
+    // bonus damage ikut element hero (set bonus / pet)
+    raw *= 1 + (h.dmgBonus[h.element] || 0);
 
     // Pet visual attack (20% chance, visual only)
     if(chance(0.2)){
-      const petCompanion = $('#petCompanion');
+      const petCompanion = $('#battle-pet-container');
       if(petCompanion){
         petCompanion.classList.add('attacking');
         setTimeout(() => petCompanion.classList.remove('attacking'), 500);
@@ -259,23 +252,25 @@ const Battle = {
 
     const dmg = Math.max(1, Math.floor(raw - this.enemy.def*0.5));
     this.enemy.hp -= dmg;
-    
+
+    if(h.lifesteal > 0){
+      const heal = Math.max(1, Math.floor(dmg * h.lifesteal));
+      h.hp = Math.min(h.maxHp, h.hp + heal);
+      this.later(()=>UI.dmg(heal, 'heal', 'bh-'+h.uid), 260);
+    }
+
     this.later(()=>{
       UI.anim('enemySprite','hit',400);
       Effects.emitImpact(targetPos.x, targetPos.y, 15);
-      Audio.play(type === 'crit' ? 'crit' : 'hit');  // NEW
+      Audio.play(type === 'crit' ? 'crit' : 'hit');
       Effects.aura('enemySprite', h.element);
-      
-      if(type === 'crit'){
-        Effects.criticalHit(targetPos.x, targetPos.y);
-      }
-      
+
+      if(type === 'crit') Effects.criticalHit(targetPos.x, targetPos.y);
+
       UI.dmg(dmg, type, 'enemySprite');
     }, 160);
-  
-    // Update combo counter
-    if(!this.combo) this.combo = 0;
-    this.combo++;
+
+    this.combo = (this.combo || 0) + 1;
     this.updateComboCounter();
 
     log(`${h.icon} ${useSkill?h.skill.name:'attack'} −${dmg}${type==='crit'?' 💥CRIT':''}${ele?' 🌟ELE':''}`, 'you');
@@ -315,12 +310,19 @@ const Battle = {
     const dmg = Math.max(1, Math.floor(raw - target.def*0.6));
     
     const targetPos = UI.getElementCenter('bh-'+target.uid);
-    
+    const dodged = chance(target.dodge || 0);
+
     UI.anim('enemySprite','attacking',500);
     Effects.slash(targetPos.x, targetPos.y, 90);
-    
+
     this.later(()=>{
       if(!this.guard(tk)) return;
+      if(dodged){
+        UI.dmg('DODGE', 'dodge', 'bh-'+target.uid);
+        log(`${target.icon} mengelak serangan ${this.enemy.icon}!`, 'you');
+        this.later(()=>this.round(tk), 700);
+        return;
+      }
       target.hp -= dmg;
       UI.anim('bh-'+target.uid, 'hit', 300);
       Effects.emitImpact(targetPos.x, targetPos.y, 12);
@@ -338,17 +340,18 @@ const Battle = {
     if(!this.active) return;
     this.active = false; this.clearTimers();
     
-    Audio.play('victory');  // NEW
+    Audio.play('victory');
+    UI.enemyDeath();
+    if(this.mode !== 'tower') setTimeout(()=>Effects.confetti(), 250);
 
     if(this.mode === 'tower'){
       Tower.victory();
       return;
     }
 
-    this.active = false; this.clearTimers();
     const e = this.enemy, s = getStage(e.stage);
     let gold=0, exp=0, shards=0, gems=0, drops=[], ups=0;
-    let arenaCoins=0, arenaPoints=0;
+    let arenaCoins=0, arenaPoints=0, newStageCleared=false;
 
     if(this.mode==='arena'){
       // Arena victory
@@ -378,7 +381,7 @@ const Battle = {
       if(chance(e.isBoss?.85:.30)) drops.push(rollEquip(e.stage, e.isBoss));
       if(e.isBoss){ game.stats.bossKills++; gems = 15; }
       if(e.stage === game.campaign.stage){
-        if(!game.campaign.cleared.includes(e.stage)) game.campaign.cleared.push(e.stage);
+        if(!game.campaign.cleared.includes(e.stage)){ game.campaign.cleared.push(e.stage); newStageCleared = true; }
         if(game.campaign.stage < CAMPAIGN_MAX){
           game.campaign.stage++;
         }
@@ -398,13 +401,7 @@ const Battle = {
     // NEW: Update quest progress
     updateQuestProgress('battle');
     if(this.enemy.isBoss) updateQuestProgress('boss');
-    if(this.mode !== 'dungeon'){
-      const prevCleared = game.campaign.cleared.length;
-      // ... existing stage clear logic ...
-      if(game.campaign.cleared.length > prevCleared){
-        updateQuestProgress('stage', game.campaign.cleared.length - prevCleared);
-      }
-    }
+    if(newStageCleared) updateQuestProgress('stage', 1);
     if(this.mode === 'dungeon') updateQuestProgress('dungeon');
 
     game.stats.battlesWon++;
@@ -413,7 +410,7 @@ const Battle = {
     game.player.shards += shards;
     game.team.filter(Boolean).forEach(u=>{ const h=getHero(u); if(h) ups += addExp(h, exp); });
 
-    if(ups) flash();
+    if(ups){ flash(); UI.levelBadge(); setTimeout(()=>Audio.play('levelUp'), 500); }
     
     let logMsg = `🎉 MENANG!`;
     if(this.mode === 'arena'){
@@ -430,13 +427,14 @@ const Battle = {
       arenaCoins, arenaPoints 
     });
     
-    if(game.settings.autoContinue && this.mode !== 'arena') this.autoCountdown();
+    if(game.settings.autoContinue && this.mode === 'campaign') this.autoCountdown();
   },
 
   defeat(){
     if(!this.active) return;
     this.active = false; this.clearTimers(); this.stopAuto(false);
-    
+    Audio.play('defeat');
+
     if(this.mode === 'tower'){
       Tower.defeat();
       return;
@@ -478,6 +476,7 @@ const Battle = {
     $('#autoCount').textContent = '';
     UI.hideResult();
     if(this.mode==='dungeon'){ UI.switchTab('dungeon'); return; }
+    if(this.mode==='arena'){ UI.switchTab('arena'); return; }
     setTimeout(()=>this.start('campaign'), 200);
   },
 
@@ -522,7 +521,7 @@ const Battle = {
       // BUFF ACTION
       applyPetBuff('buff_def', tpl.actionMult, 3);
       log(`🐾 ${tpl.name} buff team DEF +${Math.round(tpl.actionMult*100)}%!`, 'you');
-      UI.toast(`🛡️ ${tpl.name} DEF Buff!`);
+      toast(`🛡️ ${tpl.name} DEF Buff!`);
       
     } else {
       // ATTACK ACTION (Default)

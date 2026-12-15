@@ -87,7 +87,7 @@ function loadGame(){
     const s = JSON.parse(raw);
     const base = defaultState();
     game = { ...base, ...s };
-    for(const k of ['player','campaign','dungeons','stats','afk','settings','pets'])
+    for(const k of ['player','campaign','dungeons','stats','afk','settings','pets','quests','login','arena','tower'])
       game[k] = { ...base[k], ...(s[k]||{}) };
     game.heroes    = Array.isArray(s.heroes)    ? s.heroes    : [];
     game.inventory = Array.isArray(s.inventory) ? s.inventory : [];
@@ -134,6 +134,16 @@ function repair(){
     if(!banner) game._fakeClock = null; // Reset kalau clock dah outdated
   }
 
+  if(!Array.isArray(game.quests.list)) game.quests.list = [];
+  game.quests.progress = game.quests.progress || {};
+  game.quests.claimed = Array.isArray(game.quests.claimed) ? game.quests.claimed : [];
+  game.login.claimed = Array.isArray(game.login.claimed) ? game.login.claimed : [];
+  game.arena.opponents = Array.isArray(game.arena.opponents) ? game.arena.opponents : [];
+  game.arena.claimedRanks = Array.isArray(game.arena.claimedRanks) ? game.arena.claimedRanks : [];
+  game.tower.titles = Array.isArray(game.tower.titles) ? game.tower.titles : [];
+  game.settings.volume = clamp(game.settings.volume ?? 0.5, 0, 1);
+  if(typeof game.settings.sound !== 'boolean') game.settings.sound = true;
+
   game.pets = { owned:[], equipped:null, essence:0, ...(game.pets || {}) };
   if(!Array.isArray(game.pets.owned)) game.pets.owned = [];
 
@@ -170,8 +180,9 @@ const accountLevel = () => 1 + Math.floor(game.stats.battlesWon/5);
 
 function getWeekKey(){
   const d = new Date();
-  const week = Math.floor(d.getDate() / 7);
-  return `${d.getFullYear()}-${d.getMonth()}-${week}`;
+  const mondayOffset = (d.getDay() + 6) % 7;            // Isnin = 0
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - mondayOffset);
+  return 'w' + m.toLocaleDateString('en-CA');
 }
 
 function generateDailyQuests(){
@@ -199,7 +210,7 @@ function checkDailyReset(){
   const today = todayKey();
   
   // Reset quests
-  if(game.quests.day !== today){
+  if(game.quests.day !== today || !game.quests.list.length){
     game.quests = {
       day: today,
       list: generateDailyQuests(),
@@ -211,7 +222,7 @@ function checkDailyReset(){
   // Reset login weekly
   const week = getWeekKey();
   if(game.login.week !== week){
-    game.login = { week, lastDay:0, claimed:[] };
+    game.login = { week, lastDay:0, claimed:[], lastClaimDay:null };
   }
 }
 
@@ -243,7 +254,12 @@ function claimQuest(qUid){
   toast(`📋 Quest claimed! +${rw}`);
 }
 
+function canClaimLoginToday(){
+  return game.login.lastClaimDay !== todayKey() && game.login.lastDay < 7;
+}
+
 function claimLoginReward(){
+  if(game.login.lastClaimDay === todayKey()) return toast('Dah claim hari ni — datang balik esok! 🌙');
   const nextDay = game.login.lastDay + 1;
   if(nextDay > 7) return toast('Minggu ni dah claim semua!');
   
@@ -256,6 +272,7 @@ function claimLoginReward(){
   if(reward.reward.shards) game.player.shards += reward.reward.shards;
   
   game.login.lastDay = nextDay;
+  game.login.lastClaimDay = todayKey();
   game.login.claimed.push(nextDay);
   saveGame(true);
   UI.renderAll();
@@ -265,7 +282,7 @@ function claimLoginReward(){
 
 function getArenaRank(){
   const pts = game.arena.points;
-  return ARENA_RANKS.find(r => pts >= r.min && pts <= r.max) || ARENA_RANKS[0];
+  return ARENA_RANKS.find(r => pts >= r.min && pts <= r.max) || ARENA_RANKS[ARENA_RANKS.length-1];
 }
 
 function generateArenaOpponents(){
@@ -332,6 +349,8 @@ function checkArenaDailyReset(){
     game.arena.day = today;
     game.arena.attempts = 5;
     refreshArenaOpponents();
+  } else if(!game.arena.opponents.length && game.heroes.length){
+    refreshArenaOpponents();          // pemain baru: jana lawan pertama kali
   }
 }
 

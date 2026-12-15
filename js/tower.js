@@ -28,20 +28,41 @@ const Tower = {
     this.nextFloor();
   },
 
+  /* Sambung run selepas reload page */
+  resume(){
+    const run = game.tower.currentRun;
+    if(!run) return;
+    this.active = true;
+    this.floor = run.floor || 1;
+    this.lives = run.lives ?? 3;
+    this.buffs = Array.isArray(run.buffs) ? run.buffs : [];
+    this.rerolls = run.rerolls || 0;
+    this.token++;
+    UI.switchTab('tower');
+    this.nextFloor();
+  },
+
+  /* Keluar dari run: guna 1 attempt supaya tak boleh abuse */
+  leave(){
+    if(!confirm('Keluar dari Tower? Attempt hari ni akan ditolak.')) return;
+    Battle.stop();
+    this.active = false;
+    game.tower.attempts = Math.max(0, game.tower.attempts - 1);
+    game.tower.currentRun = null;
+    saveGame(true);
+    UI.renderTower();
+    toast('🚪 Keluar dari Tower');
+  },
+
   nextFloor(){
     if(!this.active) return;
     
     game.tower.currentRun.floor = this.floor;
     game.tower.currentRun.lives = this.lives;
     game.tower.currentRun.buffs = this.buffs;
+    game.tower.currentRun.rerolls = this.rerolls;
     
-    // Check if buff selection needed
-    if(this.floor % 5 === 0 && this.floor > 1){
-      this.showBuffSelection();
-      return;
-    }
-    
-    // Start battle
+    // Start battle (pilihan buff berlaku SELEPAS floor kelipatan 5 dimenangi)
     Battle.start('tower', null, null, this.floor);
   },
 
@@ -124,9 +145,11 @@ const Tower = {
       game.tower.attempts--;
       game.tower.currentRun = null;
       
-      toast(`💀 Tower run ended at floor ${this.floor - 1}`);
+      const reached = Math.max(0, this.floor - 1);
+      toast(`💀 Tower run ended at floor ${reached}`);
       saveGame(true);
-      UI.showTowerGameOver(this.floor - 1);
+      UI.renderTower();
+      UI.showTowerGameOver(reached);
     } else {
       // Continue with less lives
       toast(`💔 Lost a life! ${this.lives} lives remaining`);
@@ -152,17 +175,6 @@ const Tower = {
     this.buffs.push(buff);
     game.tower.currentRun.buffs = this.buffs;
     
-    // Apply immediate effects
-    if(buff.effect.heal){
-        game.team.filter(Boolean).forEach(u => {
-        const h = getHero(u);
-        if(h){
-            const s = heroStats(h);
-            h._towerHp = Math.min(s.hp, (h._towerHp || s.hp) + s.hp * buff.effect.heal);
-        }
-        });
-    }
-    
     toast(`✨ Buff acquired: ${buff.name}`);
     
     // NEW: Increment floor AFTER buff selection
@@ -176,8 +188,8 @@ const Tower = {
   getBuffedStats(hero){
     const base = heroStats(hero);
     let hp = base.hp, atk = base.atk, def = base.def;
-    let crit = 0.15, eleMult = 1, cdReduce = 0, lifesteal = 0, dodge = 0;
-    
+    let crit = base.crit, eleMult = 1, cdReduce = 0, lifesteal = base.lifesteal || 0, dodge = 0, regen = 0;
+
     this.buffs.forEach(b => {
       const e = b.effect;
       if(e.hpMult) hp *= (1 + e.hpMult);
@@ -188,8 +200,10 @@ const Tower = {
       if(e.cdReduce) cdReduce += e.cdReduce;
       if(e.lifesteal) lifesteal += e.lifesteal;
       if(e.dodge) dodge += e.dodge;
+      if(e.regen) regen += e.regen;
     });
-    
-    return { hp:Math.floor(hp), atk:Math.floor(atk), def:Math.floor(def), crit, eleMult, cdReduce, lifesteal, dodge };
+
+    return { ...base, hp:Math.floor(hp), atk:Math.floor(atk), def:Math.floor(def),
+      crit, eleMult, cdReduce, lifesteal, dodge, regen };
   }
 };

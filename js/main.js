@@ -34,10 +34,11 @@ function boot(){
 
   setInterval(()=>saveGame(true), CONFIG.autosaveMs);
   setInterval(()=>{ UI.renderAfk(); }, 1000);
-  setInterval(()=>{                                   // daily reset check
+  setInterval(()=>{                                   // daily reset check (lintas tengah malam)
     if(game.dungeons.day !== todayKey()){
       game.dungeons.day = todayKey(); game.dungeons.done = {};
-      UI.renderDungeons(); toast('🌅 Dungeon harian direset!');
+      checkDailyReset(); checkArenaDailyReset(); checkTowerDailyReset();
+      saveGame(true); UI.renderAll(); toast('🌅 Hari baru! Quest, dungeon, arena & tower direset.');
     }
   }, 30000);
 

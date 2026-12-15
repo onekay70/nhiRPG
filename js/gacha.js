@@ -46,7 +46,9 @@ const Gacha = {
           rarity = this.rollRarity();
         }
         if(rarity==='SSR'||rarity==='UR') game.player.pity = 0;
-        tpl = pick(HEROES.filter(h=>h.rarity===rarity));
+        const pool = HEROES.filter(h=>h.rarity===rarity);
+        tpl = pool.length ? pick(pool) : pick(HEROES);
+        rarity = tpl.rarity;
       }
 
       const owned = game.heroes.find(h=>h.id===tpl.id);
@@ -56,6 +58,7 @@ const Gacha = {
       out.push({ tpl, isNew:!owned, shards, isFeatured, bannerId: activeBanner?.id });
       game.stats.summons++;
     }
+    Audio.play('summon');
     saveGame(true); UI.renderAll(); UI.summonResult(out);
   }
 };

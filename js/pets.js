@@ -197,14 +197,17 @@ function getPetBattleAtk(pet){
   return Math.floor(baseDmg * rarityMult);
 }
 
-/* Apply temporary buff ke team */
+/* Apply temporary buff ke team (tak stack; refresh tempoh sahaja) */
 function applyPetBuff(buffType, mult, duration){
   Battle.team.forEach(h => {
     if(!h.alive) return;
     if(buffType === 'buff_def'){
-      h.def = Math.floor(h.def * (1 + mult));
-      h.buffTurns = duration; // Track buff duration
+      if(!(h.buffTurns > 0)){
+        h.buffDef = Math.floor(h.def * mult);
+        h.def += h.buffDef;
+      }
+      h.buffTurns = duration;
     }
-    // Boleh tambah buff_atk, buff_hp later
   });
+  UI.updateHud();
 }

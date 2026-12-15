@@ -384,14 +384,28 @@ const FEATURED_BANNERS = [
   }  
 ];
 
-/* Auto-pick banner yang aktif sekarang */
+/* Auto-pick banner yang aktif sekarang.
+   Kalau tarikh dah lepas senarai terakhir, banner berputar semula setiap 14 hari. */
 function getActiveBanner(){
   const now = new Date();
-  return FEATURED_BANNERS.find(b => {
+  const hit = FEATURED_BANNERS.find(b => {
     const s = new Date(b.startDate + 'T00:00:00');
     const e = new Date(b.endDate   + 'T23:59:59');
     return now >= s && now <= e;
-  }) || null;
+  });
+  if(hit) return hit;
+
+  const last = FEATURED_BANNERS[FEATURED_BANNERS.length-1];
+  if(!last) return null;
+  const lastEnd = new Date(last.endDate + 'T23:59:59');
+  if(now <= lastEnd) return null;                       // jurang antara banner
+  const cycle = 14*24*3600e3;
+  const n = Math.floor((now - lastEnd) / cycle);
+  const tpl = FEATURED_BANNERS[n % FEATURED_BANNERS.length];
+  const start = new Date(lastEnd.getTime() + n*cycle + 1000);
+  const end   = new Date(start.getTime() + cycle - 2000);
+  const ymd = d => d.toLocaleDateString('en-CA');
+  return { ...tpl, id: tpl.id+'_r'+n, startDate: ymd(start), endDate: ymd(end) };
 }
 
 /* List semua banner untuk preview (dev tool) */
@@ -410,7 +424,7 @@ const TOWER_BUFFS = [
   { id:'atk1',   name:'+20% ATK',           icon:'⚔️', effect:{atkMult:0.20}, rarity:'common' },
   { id:'def1',   name:'+25% DEF',           icon:'🛡️', effect:{defMult:0.25}, rarity:'common' },
   { id:'hp1',    name:'+30% HP',            icon:'💚', effect:{hpMult:0.30},  rarity:'common' },
-  { id:'heal',   name:'Heal 50% HP',        icon:'💖', effect:{heal:0.50},    rarity:'rare' },
+  { id:'heal',   name:'Regen 6% HP/turn',   icon:'💖', effect:{regen:0.06},   rarity:'rare' },
   { id:'cd1',    name:'Skill CD -1',        icon:'⚡', effect:{cdReduce:1},   rarity:'rare' },
   { id:'crit1',  name:'+10% Crit Rate',     icon:'💥', effect:{critAdd:0.10}, rarity:'rare' },
   { id:'ele1',   name:'+15% Elemental Dmg', icon:'🌟', effect:{eleMult:0.15}, rarity:'epic' },
@@ -437,7 +451,7 @@ const TOWER_SCALING = floor => {
 };
 
 const TOWER_SHOP = [
-  { id:'revive',   name:'Extra Life',       icon:'❤️', cost:500,  reward:{lives:1} },
+  { id:'revive',   name:'Extra Attempt',    icon:'🎫', cost:500,  reward:{lives:1} },
   { id:'buff_reroll',name:'Buff Reroll',    icon:'🔄', cost:300,  reward:{reroll:1} },
   { id:'gear_epic',name:'Epic Equipment',   icon:'🛡️', cost:800,  reward:{gear:'epic'} },
   { id:'gear_leg', name:'Legendary Equip',  icon:'⚔️', cost:2000, reward:{gear:'legendary'} },
