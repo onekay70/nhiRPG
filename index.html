@@ -158,10 +158,19 @@
         <input type="checkbox" id="chkAudio" onchange="Audio.toggle();this.checked=Audio.enabled" checked>
         Enable Sound Effects
       </label>
+      <label class="check">
+        <input type="checkbox" id="chkMusic" onchange="Music.setEnabled(this.checked)" checked>
+        Enable Music (BGM)
+      </label>
       <div style="margin-top:8px;">
         <label style="font-size:11px;color:var(--dim)">Volume:</label>
         <input type="range" id="volumeSlider" min="0" max="100" value="50" 
           onchange="Audio.setVolume(this.value/100)" style="width:100%">
+      </div>
+      <div style="margin-top:8px;">
+        <label style="font-size:11px;color:var(--dim)">Music volume:</label>
+        <input type="range" id="musicSlider" min="0" max="100" value="50"
+          oninput="Music.setVolume(this.value/100)" style="width:100%">
       </div>
       <h3 class="mt">💾 SAVE DATA</h3>
       <div class="row">

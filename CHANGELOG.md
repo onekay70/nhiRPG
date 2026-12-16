@@ -1,5 +1,10 @@
 # Changelog — Enhance Pass (v1.1)
 
+## Round 3 - Muzik latar (BGM)
+- New `Music` engine dalam `js/audio.js`: muzik prosedur Web Audio (tiada fail luar) - 3 lagu: menu (tenang), battle (rancak), boss (gelap, lebih laju). Crossfade, loop tanpa jahitan, berhenti bila tab disembunyikan.
+- Auto tukar: menu di luar battle, battle/boss ikut musuh, kembali ke menu selepas menang/kalah.
+- Tab More > Audio: suis Music + slider volum muzik berasingan (disimpan dalam save).
+
 ## Round 2 - Sprite & ilustrasi
 - New `js/art.js`: procedural SVG illustrations - 50 unique chibi heroes (skin, hair, gear, weapon, wings/cape/halo by rarity) and 26 monster/boss designs. Emoji kept as fallback.
 - Heroes, team, battle, summon and hero-detail now use the art; arena enemies show the opponent's hero.

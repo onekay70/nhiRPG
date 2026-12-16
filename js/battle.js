@@ -72,6 +72,7 @@ const Battle = {
     }
     
     this.enemy = enemy;
+    Music.set(enemy.isBoss ? 'boss' : 'battle');
 
     // Bina team (tower guna stat + buff roguelite; mode lain guna heroStats biasa)
     this.team = game.team.filter(Boolean).map(u=>{
@@ -342,6 +343,7 @@ const Battle = {
     this.active = false; this.clearTimers();
     
     Audio.play('victory');
+    Music.set('menu');
     UI.enemyDeath();
     if(this.mode !== 'tower') setTimeout(()=>Effects.confetti(), 250);
 
@@ -435,6 +437,7 @@ const Battle = {
     if(!this.active) return;
     this.active = false; this.clearTimers(); this.stopAuto(false);
     Audio.play('defeat');
+    Music.set('menu');
 
     if(this.mode === 'tower'){
       Tower.defeat();

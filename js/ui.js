@@ -8,6 +8,7 @@ const UI = {
     this.renderAll();
     Polish.keepTabVisible();
     if(name === 'battle') Effects.resize();
+    else if(!Battle.active) Music.set('menu');
   },
   setAuto(v){ game.settings.autoContinue = v; $('#chkAuto').checked = v; saveGame(true); },
   cycleSpeed(){
