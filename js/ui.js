@@ -96,7 +96,7 @@ const UI = {
       if(h){
         const t = heroTpl(h);
         d.innerHTML = `
-          ${this.createCharSprite(t.icon, t.element, t.rarity, 'char-normal')}
+          ${this.createCharSprite(t.icon, t.element, t.rarity, 'char-normal', {hero:t.id})}
           <div>${t.name}</div>
           <div class="tiny">Lv.${h.level} · ${'★'.repeat(h.stars)}</div>
           <div class="tiny">${fmt(heroPower(h))} PWR</div>`;
@@ -118,7 +118,7 @@ const UI = {
       const t = heroTpl(h);
       return `<div class="pick r-${t.rarity}" onclick="UI.setTeam(${slotIndex},'${h.uid}')">
         <span style="display:inline-flex;align-items:center;gap:8px">
-          ${this.createCharSprite(t.icon, t.element, t.rarity, 'char-small')}
+          ${this.createCharSprite(t.icon, t.element, t.rarity, 'char-small', {hero:t.id})}
           <span><b>${t.name}</b> <small class="dim">${t.rarity} Lv.${h.level} ${'★'.repeat(h.stars)}</small></span>
         </span>
         <b>${fmt(heroPower(h))}</b></div>`;
@@ -128,11 +128,19 @@ const UI = {
   setTeam(i, u){ game.team[i]=u; saveGame(true); closeModal(); this.renderAll(); },
 
   // Helper function untuk create character sprite
-  createCharSprite(icon, element, rarity, sizeClass='char-normal'){
+  // art: {hero:id} | {enemy:true, boss:bool} | undefined -> emoji fallback
+  createCharSprite(icon, element, rarity, sizeClass='char-normal', art){
+    let svg = null;
+    try{
+      if(typeof Art!=='undefined' && art){
+        if(art.hero) svg = Art.hero(art.hero);
+        else if(art.enemy) svg = Art.enemy(icon, element, !!art.boss);
+      }
+    }catch(err){ svg = null; }
     return `
       <div class="char-sprite char-${element} char-${rarity} ${sizeClass}">
         <div class="char-body"></div>
-        <div class="char-face">${icon}</div>
+        <div class="char-face${svg?' art':''}">${svg||icon}</div>
       </div>
     `;
   },
@@ -146,7 +154,7 @@ const UI = {
       return `<div class="card r-${t.rarity}" onclick="UI.heroDetail('${h.uid}')">
         <div class="el">${ELEMENTS[t.element].icon}</div>
         ${game.team.includes(h.uid)?'<div class="tag">TEAM</div>':''}
-        ${this.createCharSprite(t.icon, t.element, t.rarity, 'char-small')}
+        ${this.createCharSprite(t.icon, t.element, t.rarity, 'char-small', {hero:t.id})}
         <div class="nm">${t.name}</div>
         <div class="lv">Lv.${h.level}</div>
         <div class="st">${'★'.repeat(h.stars)}</div>
@@ -186,7 +194,7 @@ const UI = {
     openModal(`
       <div class="hd-hero" style="--rc:${rc}">
         <div class="hd-rays"></div>
-        ${this.createCharSprite(t.icon, t.element, t.rarity, 'char-huge')}
+        ${this.createCharSprite(t.icon, t.element, t.rarity, 'char-huge', {hero:t.id})}
         <h2>${t.name}</h2>
         <div class="hd-chips">
           <span class="chip" style="color:${rc};border-color:${rc}">${t.rarity}</span>
@@ -605,7 +613,7 @@ const UI = {
   buildBattleFrame(){
     $('#battleTeam').innerHTML = Battle.team.map(h=>`
       <div class="bhero" id="bh-${h.uid}">
-        ${this.createCharSprite(h.icon, h.element, heroTpl(getHero(h.uid)).rarity, 'char-large')}
+        ${this.createCharSprite(h.icon, h.element, heroTpl(getHero(h.uid)).rarity, 'char-large', {hero:heroTpl(getHero(h.uid)).id})}
         <div class="bar"><div class="ghost" id="hpg-${h.uid}" style="width:100%"></div><div class="fill" id="hp-${h.uid}"></div></div>
         <div class="cd" id="cd-${h.uid}"></div>
       </div>`).join('');
@@ -619,7 +627,7 @@ const UI = {
     enemyDiv.className = 'enemy-sprite spawn' + (e.isBoss?' boss':'');
     setTimeout(()=>enemyDiv.classList.remove('spawn'), 700);
     enemyDiv.id = 'enemySprite';
-    enemyDiv.innerHTML = this.createCharSprite(e.icon, e.element, 'N', e.isBoss?'char-boss':'char-huge');
+    enemyDiv.innerHTML = this.createCharSprite(e.icon, e.element, 'N', e.isBoss?'char-boss':'char-huge', e.heroId?{hero:e.heroId}:{enemy:true, boss:e.isBoss});
     
     $('#enemySprite')?.replaceWith(enemyDiv);
     $('#enemyName').textContent = `${ELEMENTS[e.element].icon} ${e.name}`;

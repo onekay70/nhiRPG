@@ -60,6 +60,7 @@ const Battle = {
         element: pick(Object.keys(ELEMENTS)),
         name: opp.name,
         icon: mainHero.icon,
+        heroId: mainHero.id,
         hp: Math.floor(opp.power * 2.5),
         maxHp: Math.floor(opp.power * 2.5),
         atk: Math.floor(opp.power * 0.4),

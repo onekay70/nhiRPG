@@ -1,5 +1,10 @@
 # Changelog — Enhance Pass (v1.1)
 
+## Round 2 - Sprite & ilustrasi
+- New `js/art.js`: procedural SVG illustrations - 50 unique chibi heroes (skin, hair, gear, weapon, wings/cape/halo by rarity) and 26 monster/boss designs. Emoji kept as fallback.
+- Heroes, team, battle, summon and hero-detail now use the art; arena enemies show the opponent's hero.
+- Idle breathing, blinking eyes and twinkling sparkles on UR/SSR (respects reduced-motion).
+
 ## 🐛 Bug fixes
 **Crash / game-breaking**
 - **Hero Detail tak boleh dibuka** — `html is not defined` dalam `UI.heroDetail`. Ditulis semula (set bonus + Auto Equip kini betul-betul muncul).
