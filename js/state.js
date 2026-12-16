@@ -42,6 +42,10 @@ function defaultState(){
       titles: []
     },
 
+    worldboss: { week:'', day:'', attempts:3, damage:0, best:0, claimed:[], ref:0 },
+
+    spin: { day:'', used:0 },
+
     pets: {
       owned: [],
       equipped: null,
@@ -87,7 +91,7 @@ function loadGame(){
     const s = JSON.parse(raw);
     const base = defaultState();
     game = { ...base, ...s };
-    for(const k of ['player','campaign','dungeons','stats','afk','settings','pets','quests','login','arena','tower'])
+    for(const k of ['player','campaign','dungeons','stats','afk','settings','pets','quests','login','arena','tower','worldboss','spin'])
       game[k] = { ...base[k], ...(s[k]||{}) };
     game.heroes    = Array.isArray(s.heroes)    ? s.heroes    : [];
     game.inventory = Array.isArray(s.inventory) ? s.inventory : [];
@@ -171,7 +175,10 @@ function metrics(){
     dungeons:   game.stats.dungeonClears,
     maxEnhance: Math.max(0, ...game.inventory.map(i=>i.enhance)),
     summons:    game.stats.summons,
-    totalGold:  game.stats.totalGold
+    totalGold:  game.stats.totalGold,
+    wbRuns:     game.stats.worldBossRuns || 0,
+    forged:     game.stats.forged || 0,
+    towerBest:  game.tower.highest || 0
   };
 }
 const accountLevel = () => 1 + Math.floor(game.stats.battlesWon/5);

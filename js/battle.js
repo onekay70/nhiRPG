@@ -47,6 +47,9 @@ const Battle = {
         atk: Math.floor(baseStage.atk * scaling.atkMult),
         def: Math.floor(baseStage.def * scaling.defMult)
       };
+    } else if(mode === 'worldboss'){
+      enemy = WorldBoss.makeEnemy();
+      stage = enemy.stage;
     } else if(mode === 'arena'){
       // Arena mode - guna opponent team
       const opp = arenaOpponent;
@@ -150,6 +153,7 @@ const Battle = {
 
   round(tk){
     if(!this.guard(tk)) return;
+    if(this.mode === 'worldboss' && this.turn >= WorldBoss.ROUNDS) return WorldBoss.finish();
     this.turn++;
     this.tickStatus();
     let delay = 0;
@@ -342,6 +346,7 @@ const Battle = {
     if(!this.active) return;
     this.active = false; this.clearTimers();
     
+    if(this.mode === 'worldboss'){ this.active = true; return WorldBoss.finish(); }
     Audio.play('victory');
     Music.set('menu');
     UI.enemyDeath();
@@ -436,6 +441,7 @@ const Battle = {
   defeat(){
     if(!this.active) return;
     this.active = false; this.clearTimers(); this.stopAuto(false);
+    if(this.mode === 'worldboss'){ this.active = true; return WorldBoss.finish(); }
     Audio.play('defeat');
     Music.set('menu');
 
@@ -481,6 +487,7 @@ const Battle = {
     UI.hideResult();
     if(this.mode==='dungeon'){ UI.switchTab('dungeon'); return; }
     if(this.mode==='arena'){ UI.switchTab('arena'); return; }
+    if(this.mode==='worldboss'){ UI.switchTab('dungeon'); return; }
     setTimeout(()=>this.start('campaign'), 200);
   },
 

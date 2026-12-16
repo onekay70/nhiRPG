@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05050d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Neon Heroes">
 <title>NEON HEROES — Idle RPG</title>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/animations.css">
@@ -89,7 +95,8 @@
 
     <!-- DUNGEON -->
     <section class="panel" id="tab-dungeon">
-      <h3>🏰 DAILY DUNGEONS</h3>
+      <div id="wbBox"></div>
+      <h3 class="mt">🏰 DAILY DUNGEONS</h3>
       <div id="dungeonList"></div>
       <p class="hint">Reset setiap hari 00:00 (waktu device).</p>
     </section>
@@ -146,6 +153,9 @@
       <h3 class="mt">🎁 LOGIN REWARDS</h3>
       <p class="hint">Claim setiap hari, reset setiap minggu</p>
       <div class="login-grid" id="loginList"></div>
+
+      <h3 class="mt">🎡 LUCKY SPIN</h3>
+      <div id="spinBox"></div>
     </section>
 
     <!-- MORE -->
@@ -203,11 +213,18 @@
 <script src="js/effects.js"></script>
 <script src="js/battle.js"></script>
 <script src="js/tower.js"></script>
+<script src="js/worldboss.js"></script>
+<script src="js/spin.js"></script>
 <script src="js/art.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/polish.js"></script>
 <script src="js/pets.js"></script>
 <script src="js/tutorial.js"></script>
 <script src="js/main.js"></script>
+<script>
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
 </body>
 </html>

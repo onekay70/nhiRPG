@@ -144,7 +144,12 @@ const ACHIEVEMENTS = [
   {id:'a9', icon:'🎲', name:'Gambler',         desc:'Summon 20 kali',         metric:'summons',    target:20,  reward:{gems:300}},
   {id:'a10',icon:'💰', name:'Millionaire',     desc:'Kutip 50k gold',         metric:'totalGold',  target:50000,reward:{gems:400}},
   {id:'a11',icon:'🔥', name:'Veteran',         desc:'Menang 100 battle',      metric:'battlesWon', target:100, reward:{gems:600}},
-  {id:'a12',icon:'👑', name:'Legend',          desc:'Hero 6 bintang',         metric:'maxStars',   target:6,   reward:{gems:1000}}
+  {id:'a12',icon:'👑', name:'Legend',          desc:'Hero 6 bintang',         metric:'maxStars',   target:6,   reward:{gems:1000}},
+  {id:'a13',icon:'🌍', name:'Boss Raider',     desc:'Lawan World Boss 3 kali',  metric:'wbRuns',    target:3,   reward:{gems:150}},
+  {id:'a14',icon:'💥', name:'Raid Veteran',    desc:'Lawan World Boss 20 kali', metric:'wbRuns',    target:20,  reward:{gems:500}},
+  {id:'a15',icon:'🔨', name:'Forgemaster',     desc:'Tempa 5 equipment',        metric:'forged',    target:5,   reward:{gold:4000}},
+  {id:'a16',icon:'⚒️', name:'Master Smith',    desc:'Tempa 25 equipment',       metric:'forged',    target:25,  reward:{gems:400}},
+  {id:'a17',icon:'🗼', name:'Tower Climber',   desc:'Capai Tower floor 10',     metric:'towerBest', target:10,  reward:{gems:300}}
 ];
 
 /* ---------- FORMULA ---------- */

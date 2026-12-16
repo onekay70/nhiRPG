@@ -246,3 +246,39 @@ function autoEquipAll(){
     toast('ℹ️ No better equipment available');
   }
 }
+/* ============================================================
+   FORGE - tempa 3 equipment (rarity sama, tak dipakai, tanpa enhance)
+   jadi 1 equipment rarity seterusnya. Kos gold; 8% peluang naik 1 tier lagi.
+   ============================================================ */
+const FORGE_TIERS = ['common','uncommon','rare','epic','legendary'];
+const FORGE_NEED = 3, FORGE_BONUS = 0.08;
+function forgeCandidates(rarity){
+  return game.inventory.filter(i => !i.equippedBy && !(i.enhance>0) && gearTpl(i).rarity === rarity);
+}
+function forgeCost(rarity){ const n = FORGE_TIERS[FORGE_TIERS.indexOf(rarity)+1]; return n ? GEAR_RARITY[n].value : 0; }
+function forgeItems(rarity){
+  const idx = FORGE_TIERS.indexOf(rarity);
+  if(idx < 0 || idx >= FORGE_TIERS.length-1) return;
+  const cands = forgeCandidates(rarity), cost = forgeCost(rarity);
+  if(cands.length < FORGE_NEED) return toast(`Perlukan ${FORGE_NEED} item ${rarity}`);
+  if(game.player.gold < cost) return toast('Gold tak cukup!');
+  const used = new Set(cands.slice(0, FORGE_NEED).map(i=>i.uid));
+  game.inventory = game.inventory.filter(i=>!used.has(i.uid));
+  game.player.gold -= cost;
+  let tier = idx + 1, bonus = false;
+  if(tier < FORGE_TIERS.length-1 && Math.random() < FORGE_BONUS){ tier++; bonus = true; }
+  let pool = GEAR.filter(g => g.rarity === FORGE_TIERS[tier]); if(!pool.length) pool = GEAR;
+  const it = addItem(pick(pool).id, 0);
+  game.stats.forged = (game.stats.forged||0) + 1;
+  updateQuestProgress('collect');
+  Audio.play(tier >= 3 ? 'rare' : 'ok'); saveGame(true);
+  const g = gearTpl(it), st = itemStats(it);
+  const stat = [st.atk?`A+${st.atk}`:'', st.hp?`H+${st.hp}`:'', st.def?`D+${st.def}`:''].filter(Boolean).join(' ');
+  UI.renderAll();
+  openModal(`<h2>🔨 Tempaan Berjaya!</h2>
+    <div class="inv r-${g.rarity}" style="justify-content:center;text-align:center;margin:10px 0">
+      <span style="font-size:34px">${g.icon}</span></div>
+    <p style="text-align:center"><b style="color:${GEAR_RARITY[g.rarity].color}">${g.name}</b> <small class="dim">(${g.rarity})</small><br><small class="dim">${stat}</small>
+    ${bonus?'<br>✨ <b>BONUS!</b> Naik 1 tier lagi!':''}</p>
+    <div class="row mt"><button class="btn primary" onclick="UI.forgeMenu()">Tempa Lagi</button><button class="btn" onclick="closeModal()">Tutup</button></div>`);
+}

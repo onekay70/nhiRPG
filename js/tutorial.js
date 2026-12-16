@@ -72,7 +72,7 @@ const Tutorial = {
     {
       id: 'complete',
       title: '🎊 Tutorial Complete!',
-      message: 'Tahniah! Kau dah belajar basics. Sekarang explore game modes lain: Tower, Arena, Dungeons!',
+      message: 'Tahniah! Kau dah belajar basics. Sekarang explore game modes lain: Tower, Arena, Dungeons, World Boss mingguan (tab Dungeon) dan Forge equipment (tab Heroes)!',
       highlight: null,
       action: null
     }
@@ -206,6 +206,7 @@ const Tutorial = {
   },
 
   complete(){
+    try{ game.settings.seenNews1 = true; }catch(e){}
     this.active = false;
     game.tutorialCompleted = true;
     saveGame(true);

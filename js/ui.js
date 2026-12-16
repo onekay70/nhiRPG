@@ -32,7 +32,7 @@ const UI = {
     $('#btnSpeed').textContent= '×'+game.settings.speed;
     this.renderTeam(); this.renderHeroes(); this.renderInventory();
     this.renderSummon(); this.renderCampaign(); this.renderDungeons();
-    this.renderAchievements(); this.renderStats(); this.renderAfk();
+    this.renderAchievements(); WorldBoss.render(); if(!Spin.spinning) Spin.render(); this.renderStats(); this.renderAfk();
     this.renderQuests();
     this.renderLogin();
     this.renderArena();
@@ -200,6 +200,18 @@ const UI = {
   },
   clearTeam(){ game.team = Array(CONFIG.teamSize).fill(null); saveGame(true); this.renderAll(); },
 
+  /* ---- Forge ---- */
+  forgeMenu(){
+    const rows = FORGE_TIERS.slice(0,-1).map(r=>{
+      const n = forgeCandidates(r).length, cost = forgeCost(r), next = FORGE_TIERS[FORGE_TIERS.indexOf(r)+1];
+      const ok = n >= FORGE_NEED && game.player.gold >= cost;
+      return `<div class="inv r-${r}"><span><b style="color:${GEAR_RARITY[r].color}">${r}</b> ×${FORGE_NEED} → <b style="color:${GEAR_RARITY[next].color}">${next}</b><br>
+        <small class="dim">Ada ${n} · kos ${fmt(cost)} 💰</small></span>
+        <button class="btn small" ${ok?'':'disabled'} onclick="forgeItems('${r}')">🔨 Tempa</button></div>`;
+    }).join('');
+    openModal(`<h2>🔨 FORGE</h2><p class="hint" style="margin-top:0">Gabung ${FORGE_NEED} equipment rarity sama (tak dipakai, tanpa enhance) jadi 1 rarity lebih tinggi. ${Math.round(FORGE_BONUS*100)}% peluang naik 1 tier lagi.</p>${rows}<button class="btn mt" onclick="closeModal()">Tutup</button>`);
+  },
+
   /* ---- Inventory helpers ---- */
   bulkSell(maxRarity){
     const rank = {common:0,uncommon:1,rare:2,epic:3,legendary:4};
@@ -329,7 +341,8 @@ const UI = {
     const order = {legendary:0,epic:1,rare:2,uncommon:3,common:4};
     const bulk = `<div class="row" style="margin-bottom:8px">
         <button class="btn small" onclick="UI.bulkSell('common')">🗑️ Jual Common</button>
-        <button class="btn small" onclick="UI.bulkSell('uncommon')">🗑️ Jual ≤ Uncommon</button></div>`;
+        <button class="btn small" onclick="UI.bulkSell('uncommon')">🗑️ Jual ≤ Uncommon</button>
+        <button class="btn small primary" onclick="UI.forgeMenu()">🔨 Forge</button></div>`;
     box.innerHTML = bulk + [...game.inventory].sort((a,b)=>order[gearTpl(a).rarity]-order[gearTpl(b).rarity] || b.enhance-a.enhance)
       .map(i=>{
         const g = gearTpl(i), b = itemStats(i);
@@ -681,7 +694,7 @@ const UI = {
     const e = Battle.enemy;
 
     // Calculate enemy power
-    const enemyPower = Math.floor(e.hp * 0.5 + e.atk * 4 + e.def * 3);
+    const enemyPower = Math.floor((Battle.mode==='worldboss' ? 0 : e.hp * 0.5) + e.atk * 4 + e.def * 3);
 
     const enemyDiv = document.createElement('div');
     enemyDiv.className = 'enemy-sprite spawn' + (e.isBoss?' boss':'');
@@ -707,6 +720,7 @@ const UI = {
   battleTitle(){
     const e = Battle.enemy;
     if(Battle.mode==='dungeon') return `🏰 ${DUNGEONS.find(d=>d.id===Battle.dungeonId).name}`;
+    if(Battle.mode==='worldboss') return `🌍 ${e.name} · Ronda ${Math.min(Battle.turn||0, WorldBoss.ROUNDS)}/${WorldBoss.ROUNDS}`;
     if(Battle.mode==='arena')   return `🏟️ ARENA · ${e.name}`;
     if(Battle.mode==='tower')   return `🗼 Floor ${e.stage}${e.isBoss?' · BOSS':''}`;
     return `🗺️ Stage ${e.stage}${e.isBoss?' · BOSS':''}`;
@@ -730,6 +744,13 @@ const UI = {
       }
     });
     const e = Battle.enemy; if(!e) return;
+    if(Battle.mode==='worldboss'){
+      const dmg = Math.max(0, e.maxHp - e.hp), ep = Math.min(100, (Battle.turn||0)/WorldBoss.ROUNDS*100);
+      $('#enemyBar').style.width = (100-ep)+'%'; const g = $('#enemyGhost'); if(g) g.style.width = (100-ep)+'%';
+      $('#enemyHp').textContent = `💥 ${fmt(dmg)} DMG · Ronda ${Math.min(Battle.turn||0, WorldBoss.ROUNDS)}/${WorldBoss.ROUNDS}`;
+      const bt = $('#battleStage span'); if(bt) bt.textContent = this.battleTitle();
+      return;
+    }
     const ep = Math.max(0, e.hp/e.maxHp*100);
     $('#enemyBar').style.width = ep+'%';
     const eg = $('#enemyGhost'); if(eg) eg.style.width = ep+'%';
@@ -753,9 +774,15 @@ const UI = {
   },
   showResult(win, r){
     $('#resultTitle').className = 'result-title '+(win?'win':'lose');
-    $('#resultTitle').textContent = win?'🎉 VICTORY':'💀 DEFEAT';
+    $('#resultTitle').textContent = r.mode==='worldboss' ? '💥 WORLD BOSS' : win?'🎉 VICTORY':'💀 DEFEAT';
     let html = '';
-    if(win){
+    if(r.mode==='worldboss'){
+      html += `<div><span class="dim">Damage</span><b>${fmt(r.damage)} 💥</b></div>`;
+      if(r.record) html += `<div><span class="dim">Rekod baru!</span><b>🏆</b></div>`;
+      html += `<div><span class="dim">Pusingan</span><b>${r.rounds}/${WorldBoss.ROUNDS}</b></div>`;
+      html += `<div><span class="dim">Jumlah minggu ini</span><b>${fmt(r.weekly)}</b></div>`;
+      if(r.gold) html += `<div><span class="dim">Gold</span><b>+${fmt(r.gold)} 💰</b></div>`;
+    } else if(win){
       if(r.mode==='arena'){
         html += `<div><span class="dim">Arena</span><b>MENANG</b></div>`;
         html += `<div><span class="dim">Arena coins</span><b>+${r.arenaCoins} 🪙</b></div>`;
@@ -776,7 +803,7 @@ const UI = {
         💡 Star up hero · enhance gear · farm dungeon · atau turunkan stage.</div>`;
     }
     $('#resultBody').innerHTML = html;
-    $('#btnNext').textContent = win ? (r.mode==='dungeon'||r.mode==='arena'?'SELESAI ▶':'NEXT ▶') : (r.mode==='dungeon'||r.mode==='arena'?'KEMBALI ◀':'CUBA LAGI ↻');
+    $('#btnNext').textContent = win ? (r.mode==='dungeon'||r.mode==='arena'||r.mode==='worldboss'?'SELESAI ▶':'NEXT ▶') : (r.mode==='dungeon'||r.mode==='arena'?'KEMBALI ◀':'CUBA LAGI ↻');
     $('#resultOverlay').classList.add('show');
   },
   hideResult(){ $('#resultOverlay').classList.remove('show'); },
@@ -807,6 +834,7 @@ const UI = {
       ['Battle menang', m.battlesWon], ['Boss dibunuh', m.bossKills],
       ['Dungeon clear', m.dungeons], ['Hero dimiliki', m.heroes+'/'+HEROES.length],
       ['Equipment', m.equips], ['Summons', m.summons], ['Total gold', fmt(m.totalGold)],
+      ['World Boss runs', m.wbRuns], ['Equipment ditempa', m.forged], ['Tower tertinggi', m.towerBest],
       ['Team power', fmt(teamPower())]
     ];
     $('#statsList').innerHTML = rows.map(([k,v])=>`<div class="statrow"><span class="dim">${k}</span><b>${v}</b></div>`).join('');

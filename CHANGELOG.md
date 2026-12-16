@@ -1,5 +1,27 @@
 # Changelog — Enhance Pass (v1.1)
 
+## Round 10 - Lucky Spin
+- `js/spin.js`: roda harian di tab Daily. 1 pusingan percuma sehari + sehingga 3 tambahan (50 gems setiap satu). 8 hadiah: gold (2 tahap, ikut stage), gems, shards, gear, pet essence, JACKPOT (200 gems + 100 shards).
+- Hadiah ditentukan dan disimpan dahulu, animasi hiasan sahaja (selamat jika reload semasa roda berputar). Titik notifikasi pada tab Daily bila pusingan percuma belum digunakan. Service worker cache v2.
+
+## Round 9 - PWA
+- `manifest.json`, `sw.js` dan ikon (`icons/`): game boleh dipasang ke skrin utama dan dimainkan offline. Service worker network-first (sentiasa versi terbaru bila online, cache sebagai sandaran).
+- Perlu dihoskan melalui HTTPS (atau localhost); membuka `index.html` terus dari fail (file://) tetap berfungsi tapi tanpa ciri pasang/offline.
+
+## Round 8 - Achievement & Apa Baru
+- 5 achievement baru: Boss Raider, Raid Veteran, Forgemaster, Master Smith, Tower Climber.
+- Statistik baru di tab More: World Boss runs, equipment ditempa, Tower tertinggi.
+- Modal "Apa Baru" muncul sekali untuk pemain sedia ada; mesej tutorial akhir menyebut World Boss & Forge.
+
+## Round 7 - Forge
+- Tab Heroes > Inventory > Forge: gabung 3 equipment rarity sama (tak dipakai, tanpa enhance) jadi 1 rarity seterusnya. Kos gold ikut rarity sasaran; 8% peluang bonus naik 1 tier lagi. Boleh tempa berulang dari skrin keputusan.
+
+## Round 6 - World Boss (gameplay baru)
+- `js/worldboss.js`: boss mingguan (bertukar setiap Isnin, 4 boss) di tab Dungeon. 3 percubaan sehari, maks 12 pusingan setiap percubaan.
+- Damage terkumpul sepanjang minggu membuka 5 milestone ganjaran (gems, shards, gold, gear); thresholds diskala ikut progress pemain pada awal minggu.
+- Skor, rekod terbaik, badge titik pada tab, HUD khas dalam battle (damage + pusingan), halaman keputusan sendiri.
+- Save lama serasi (data worldboss dijana automatik).
+
 ## Round 5 - QoL
 - Heroes: susun (Rarity/Level/Power/★) + tapis elemen & rarity; pilihan disimpan dalam save.
 - Team: butang Auto Team (hero power tertinggi) dan Kosongkan.

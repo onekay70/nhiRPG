@@ -53,6 +53,21 @@ function boot(){
     }
   });
 
+  // "Apa baru" sekali sahaja untuk pemain sedia ada
+  if(game.tutorialCompleted && !game.settings.seenNews1){
+    setTimeout(() => {
+      openModal(`<h2>✨ Apa Baru</h2>
+        <div class="statrow"><span>🎨 Sprite & art</span><b>Hero, monster, pet</b></div>
+        <div class="statrow"><span>🎵 Muzik latar</span><b>Tab More</b></div>
+        <div class="statrow"><span>🌍 World Boss</span><b>Tab Dungeon</b></div>
+        <div class="statrow"><span>🔨 Forge</span><b>Heroes › Inventory</b></div>
+        <div class="statrow"><span>🦸 Susun & tapis hero</span><b>Tab Heroes</b></div>
+        <div class="statrow"><span>⚡ Auto Team</span><b>Tab Team</b></div>
+        <button class="btn primary mt" onclick="closeModal()">Jom!</button>`);
+      game.settings.seenNews1 = true; saveGame(true);
+    }, 1200);
+  }
+
   // Init tutorial for new players
   if(!game.tutorialCompleted){
     setTimeout(() => Tutorial.init(), 1000);

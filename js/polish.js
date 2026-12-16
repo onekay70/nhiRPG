@@ -55,10 +55,10 @@ const Polish = {
     const afkMs = Math.min(Date.now() - game.afk.lastClaim, CONFIG.afkMaxHours*3600e3);
     const dungeonOpen = DUNGEONS.some(d => game.campaign.stage >= d.unlock && !game.dungeons.done[d.id]);
     const flags = {
-      daily:   claimableQuest || canClaimLoginToday(),
+      daily:   claimableQuest || canClaimLoginToday() || Spin.freeLeft() > 0,
       achieve: claimableAch,
       more:    afkMs >= 30*60e3,
-      dungeon: dungeonOpen,
+      dungeon: dungeonOpen || (game.worldboss.attempts > 0) || WorldBoss.claimable(),
       arena:   game.arena.attempts > 0,
       tower:   game.tower.attempts > 0 || !!game.tower.currentRun,
       summon:  game.player.gems >= 100 && game.player.pity >= CONFIG.pityAt - 5
