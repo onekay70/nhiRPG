@@ -136,8 +136,12 @@ function enhanceItem(itemUid, heroUid){
   if(heroUid) UI.itemMenu(heroUid, it.uid);
 }
 
-function sellItem(itemUid){
+function sellItem(itemUid, confirmed){
   const it = getItem(itemUid); if(!it) return;
+  if(!confirmed && (it.equippedBy || it.enhance>0 || ['epic','legendary'].includes(gearTpl(it).rarity))){
+    return openModal(`<h2>⚠️ Jual item ini?</h2><p>${gearTpl(it).icon} <b>${gearTpl(it).name} +${it.enhance}</b>${it.equippedBy?' sedang dipakai hero':''}. Jual untuk ${fmt(sellValue(it))} 💰?</p>
+      <div class="row mt"><button class="btn danger" onclick="sellItem('${itemUid}',true)">Jual</button><button class="btn" onclick="closeModal()">Batal</button></div>`);
+  }
   if(it.equippedBy){ const h=getHero(it.equippedBy); if(h) h.slots[gearTpl(it).slot]=null; }
   const gold = sellValue(it);
   game.inventory = game.inventory.filter(i=>i.uid!==itemUid);

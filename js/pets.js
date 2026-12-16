@@ -165,7 +165,7 @@ Object.assign(UI, {
         const cost = petLevelCost(p);
         return `
           <div class="pet-card r-${t.rarity}${active?' active':''}">
-            <div class="pet-icon">${t.icon}</div>
+            <div class="pet-icon">${petArt(t)}</div>
             <div class="pet-name">${t.name}</div>
             <div class="tiny">${t.rarity} · Lv.${p.level}/${PET_MAX_LEVEL}</div>
             <div class="tiny">${t.desc}</div>
@@ -211,3 +211,6 @@ function applyPetBuff(buffType, mult, duration){
   });
   UI.updateHud();
 }
+
+// Ilustrasi pet (SVG) dengan fallback emoji
+function petArt(t){ try{ const a = typeof Art!=='undefined' && Art.pet(t.id); if(a) return `<span class="pet-art">${a}</span>`; }catch(e){} return t.icon; }

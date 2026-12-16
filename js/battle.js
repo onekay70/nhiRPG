@@ -563,7 +563,7 @@ function renderBattlePet() {
   container.id = 'battle-pet-container';
   container.className = 'battle-pet-companion';
   container.innerHTML = `
-    <div class="battle-pet-icon">${tpl.icon}</div>
+    <div class="battle-pet-icon">${petArt(tpl)}</div>
     <div class="battle-pet-name">${tpl.name} Lv.${pet.level}</div>
   `;
 

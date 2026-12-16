@@ -149,8 +149,28 @@ const UI = {
   // Update renderHeroes
   renderHeroes(){
     const order = {UR:0,SSR:1,SR:2,R:3,N:4};
-    const list = [...game.heroes].sort((a,b)=>order[heroTpl(a).rarity]-order[heroTpl(b).rarity] || b.level-a.level);
-    $('#heroesGrid').innerHTML = list.map(h=>{
+    const v = this.heroView();
+    const sorters = {
+      rarity:(a,b)=>order[heroTpl(a).rarity]-order[heroTpl(b).rarity] || b.level-a.level,
+      level:(a,b)=>b.level-a.level || order[heroTpl(a).rarity]-order[heroTpl(b).rarity],
+      power:(a,b)=>heroPower(b)-heroPower(a),
+      stars:(a,b)=>b.stars-a.stars || b.level-a.level
+    };
+    let list = game.heroes.filter(h=>{
+      const t = heroTpl(h);
+      return (v.el==='all'||t.element===v.el) && (v.rar==='all'||t.rarity===v.rar);
+    }).sort(sorters[v.sort]||sorters.rarity);
+
+    const chip = (kind, val, label) => `<button class="chip${v[kind]===val?' on':''}" onclick="UI.setHeroView('${kind}','${val}')">${label}</button>`;
+    const bar = `<div class="hv-bar">
+      <div class="hv-row"><span class="dim">Susun</span>${[['rarity','Rarity'],['level','Level'],['power','Power'],['stars','★']].map(([k,l])=>chip('sort',k,l)).join('')}</div>
+      <div class="hv-row"><span class="dim">Elemen</span>${chip('el','all','Semua')}${Object.keys(ELEMENTS).map(k=>chip('el',k,ELEMENTS[k].icon)).join('')}</div>
+      <div class="hv-row"><span class="dim">Rarity</span>${chip('rar','all','Semua')}${['UR','SSR','SR','R','N'].map(k=>chip('rar',k,k)).join('')}</div>
+      <div class="tiny dim">${list.length} / ${game.heroes.length} hero</div>
+    </div>`;
+    const bx = $('#heroFilter'); if(bx) bx.innerHTML = bar;
+
+    $('#heroesGrid').innerHTML = list.length ? list.map(h=>{
       const t = heroTpl(h);
       return `<div class="card r-${t.rarity}" onclick="UI.heroDetail('${h.uid}')">
         <div class="el">${ELEMENTS[t.element].icon}</div>
@@ -160,7 +180,43 @@ const UI = {
         <div class="lv">Lv.${h.level}</div>
         <div class="st">${'★'.repeat(h.stars)}</div>
       </div>`;
-    }).join('');
+    }).join('') : '<p class="hint" style="grid-column:1/-1">Tiada hero padan dengan penapis.</p>';
+  },
+
+  heroView(){
+    const v = (game.settings.heroView = game.settings.heroView || {});
+    return { sort:v.sort||'rarity', el:v.el||'all', rar:v.rar||'all' };
+  },
+  setHeroView(kind, val){
+    const v = (game.settings.heroView = game.settings.heroView || {});
+    v[kind] = val; saveGame(true); this.renderHeroes();
+  },
+
+  /* ---- Team helpers ---- */
+  autoTeam(){
+    const best = [...game.heroes].sort((a,b)=>heroPower(b)-heroPower(a)).slice(0, CONFIG.teamSize);
+    game.team = Array.from({length:CONFIG.teamSize}, (_,i)=>best[i]?best[i].uid:null);
+    saveGame(true); this.renderAll(); toast('⚡ Team terbaik dipilih ikut power');
+  },
+  clearTeam(){ game.team = Array(CONFIG.teamSize).fill(null); saveGame(true); this.renderAll(); },
+
+  /* ---- Inventory helpers ---- */
+  bulkSell(maxRarity){
+    const rank = {common:0,uncommon:1,rare:2,epic:3,legendary:4};
+    const items = game.inventory.filter(i=>!i.equippedBy && rank[gearTpl(i).rarity] <= rank[maxRarity] && !(i.enhance>0));
+    if(!items.length) return toast('Tiada item untuk dijual');
+    const gold = items.reduce((a,i)=>a+sellValue(i),0);
+    openModal(`<h2>🗑️ Jual Banyak</h2>
+      <p>Jual <b>${items.length}</b> item (${maxRarity} ke bawah, tidak dipakai, tanpa enhance) untuk <b>${fmt(gold)} 💰</b>?</p>
+      <div class="row mt"><button class="btn danger" onclick="UI.doBulkSell('${maxRarity}')">Jual</button><button class="btn" onclick="closeModal()">Batal</button></div>`);
+  },
+  doBulkSell(maxRarity){
+    const rank = {common:0,uncommon:1,rare:2,epic:3,legendary:4};
+    const items = game.inventory.filter(i=>!i.equippedBy && rank[gearTpl(i).rarity] <= rank[maxRarity] && !(i.enhance>0));
+    const ids = new Set(items.map(i=>i.uid)), gold = items.reduce((a,i)=>a+sellValue(i),0);
+    game.inventory = game.inventory.filter(i=>!ids.has(i.uid));
+    addGold(gold); toast(`💰 ${items.length} item dijual +${fmt(gold)}`);
+    saveGame(true); closeModal(); this.renderAll();
   },
 
   heroDetail(u){
@@ -271,7 +327,10 @@ const UI = {
       return;
     }
     const order = {legendary:0,epic:1,rare:2,uncommon:3,common:4};
-    box.innerHTML = [...game.inventory].sort((a,b)=>order[gearTpl(a).rarity]-order[gearTpl(b).rarity] || b.enhance-a.enhance)
+    const bulk = `<div class="row" style="margin-bottom:8px">
+        <button class="btn small" onclick="UI.bulkSell('common')">🗑️ Jual Common</button>
+        <button class="btn small" onclick="UI.bulkSell('uncommon')">🗑️ Jual ≤ Uncommon</button></div>`;
+    box.innerHTML = bulk + [...game.inventory].sort((a,b)=>order[gearTpl(a).rarity]-order[gearTpl(b).rarity] || b.enhance-a.enhance)
       .map(i=>{
         const g = gearTpl(i), b = itemStats(i);
         const stat = [b.atk?`A+${b.atk}`:'', b.hp?`H+${b.hp}`:'', b.def?`D+${b.def}`:''].filter(Boolean).join(' ');

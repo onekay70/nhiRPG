@@ -1,5 +1,15 @@
 # Changelog — Enhance Pass (v1.1)
 
+## Round 5 - QoL
+- Heroes: susun (Rarity/Level/Power/★) + tapis elemen & rarity; pilihan disimpan dalam save.
+- Team: butang Auto Team (hero power tertinggi) dan Kosongkan.
+- Inventory: Jual Common / Jual <= Uncommon (hanya item tak dipakai & tanpa enhance, dengan pengesahan).
+- Jual item yang dipakai / ada enhance / epic+ kini minta pengesahan dahulu.
+
+## Round 4 - Ilustrasi pet
+- `Art.pet()` dalam `js/art.js`: 6 pet SVG (Neon Fox, Aqua Slime, Ember Drake, Stone Turtle, Star Fairy, Void Cat) dengan animasi bernafas/berkelip/kilauan.
+- Dipaparkan di tab Pets dan sebagai companion dalam battle; fallback emoji kekal.
+
 ## Round 3 - Muzik latar (BGM)
 - New `Music` engine dalam `js/audio.js`: muzik prosedur Web Audio (tiada fail luar) - 3 lagu: menu (tenang), battle (rancak), boss (gelap, lebih laju). Crossfade, loop tanpa jahitan, berhenti bila tab disembunyikan.
 - Auto tukar: menu di luar battle, battle/boss ikut musuh, kembali ke menu selepas menang/kalah.

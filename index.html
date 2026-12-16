@@ -45,6 +45,10 @@
       <h3>👥 BATTLE TEAM</h3>
       <div class="team-slots" id="teamSlots"></div>
       <div class="statrow"><span class="dim">Team Power</span><b id="teamPower">0</b></div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn small" onclick="UI.autoTeam()">⚡ Auto Team</button>
+        <button class="btn small" onclick="UI.clearTeam()">✖ Kosongkan</button>
+      </div>
       <button class="btn primary" onclick="Battle.start('campaign')">⚔️ START BATTLE</button>
       <label class="check">
         <input type="checkbox" id="chkAuto" onchange="UI.setAuto(this.checked)">
@@ -56,6 +60,7 @@
     <!-- HEROES -->
     <section class="panel" id="tab-heroes">
       <h3>🦸 COLLECTION</h3>
+      <div id="heroFilter"></div>
       <div class="grid3" id="heroesGrid"></div>
       <h3 class="mt">🎒 INVENTORY</h3>
       <div id="invList"></div>

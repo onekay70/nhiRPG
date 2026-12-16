@@ -642,3 +642,93 @@ const Art = {
     return this.wrap(`<g class="art-char" transform="translate(0,2)">${g}</g>`, defs, 'art-enemy');
   }
 };
+
+/* ============================================================
+   PET - 6 pet (neon_fox, aqua_slime, ember_drake, stone_turtle, star_fairy, void_cat)
+   ============================================================ */
+Art.pet = function(id){
+  const OL = this.OL, u = this.uid(), sh = (c,a)=>this.shade(c,a);
+  const P = (d,f,o)=>this.P(d,f,o);
+  const grad = (k,c)=>`<linearGradient id="${u}${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sh(c,.12)}"/><stop offset="1" stop-color="${sh(c,-.14)}"/></linearGradient>`;
+  const eye = (x,y,r=3,c='#111',hl=true)=>`<g class="eyes"><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>${hl?`<circle cx="${x-r*.3}" cy="${y-r*.35}" r="${r*.38}" fill="#fff"/>`:''}</g>`;
+  let defs = '', g = '';
+  switch(id){
+    case 'neon_fox': {
+      const c = '#ff9a3c', w = '#fff3e0', n = '#38f0ff';
+      defs = grad('b',c)+grad('t','#ff7a1c');
+      g += P('M70 70 Q98 62 92 34 Q84 52 66 56Z', `url(#${u}t)`) + P('M90 38 Q92 48 86 54 Q80 50 84 44Z', w,{sw:.8});
+      g += P('M24 66 Q22 90 50 90 Q78 90 76 66 Q74 50 50 50 Q26 50 24 66Z', `url(#${u}b)`);
+      g += P('M40 74 Q50 92 60 74 Q50 66 40 74Z', w,{sw:.8});
+      g += P('M16 42 L22 12 L40 30Z', `url(#${u}b)`) + P('M84 42 L78 12 L60 30Z', `url(#${u}b)`);
+      g += P('M22 30 L24 20 L32 28Z', '#2a1a2e',{sw:0}) + P('M78 30 L76 20 L68 28Z', '#2a1a2e',{sw:0});
+      g += P('M12 50 Q12 28 50 28 Q88 28 88 50 Q88 70 50 72 Q12 70 12 50Z', `url(#${u}b)`);
+      g += P('M12 52 Q30 50 40 62 Q50 72 60 62 Q70 50 88 52 Q86 70 50 72 Q14 70 12 52Z', w,{sw:0});
+      g += eye(34,50,3.4)+eye(66,50,3.4);
+      g += `<ellipse cx="50" cy="60" rx="3.2" ry="2.4" fill="#2a1a2e"/>`;
+      g += `<path d="M44 40 L50 34 L56 40" stroke="${n}" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="50" cy="34" r="2" fill="${n}"/>`;
+      break; }
+    case 'aqua_slime': {
+      const c = '#3aa8ff';
+      defs = `<radialGradient id="${u}b" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#9be3ff"/><stop offset=".6" stop-color="${c}"/><stop offset="1" stop-color="#1a54c0"/></radialGradient>`;
+      g += P('M50 20 Q56 12 50 8 Q44 12 50 20Z', '#9be3ff',{sw:.9});
+      g += `<g opacity=".92">` + P('M14 74 Q10 46 36 32 Q50 24 64 32 Q90 46 86 74 Q88 90 50 90 Q12 90 14 74Z', `url(#${u}b)`) + `</g>`;
+      g += `<ellipse cx="34" cy="42" rx="9" ry="5" fill="#fff" opacity=".5" transform="rotate(-25 34 42)"/><circle cx="26" cy="56" r="2.2" fill="#fff" opacity=".45"/>`;
+      g += eye(36,64,4.2,'#10204a')+eye(64,64,4.2,'#10204a');
+      g += `<path d="M44 74 Q50 80 56 74" stroke="#10204a" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+      g += `<circle cx="28" cy="72" r="3.4" fill="#ff8fb0" opacity=".55"/><circle cx="72" cy="72" r="3.4" fill="#ff8fb0" opacity=".55"/>`;
+      break; }
+    case 'ember_drake': {
+      const c = '#e8452c', b = '#ffd27a';
+      defs = grad('b',c)+grad('w','#8a1f1a');
+      g += P('M24 56 Q2 40 8 16 Q26 24 40 44Z', `url(#${u}w)`) + P('M76 56 Q98 40 92 16 Q74 24 60 44Z', `url(#${u}w)`);
+      g += P('M72 78 Q96 84 90 62 Q86 72 74 70Z', `url(#${u}b)`) + `<path d="M90 64 Q96 56 94 52 Q90 58 88 62Z" fill="#ffb02e"/>`;
+      g += P('M26 70 Q22 92 50 92 Q78 92 74 70 Q70 54 50 54 Q30 54 26 70Z', `url(#${u}b)`);
+      g += P('M40 70 Q50 90 60 70 Q50 62 40 70Z', b,{sw:.8});
+      g += P('M22 40 L14 14 L38 28Z', b) + P('M78 40 L86 14 L62 28Z', b);
+      g += P('M14 48 Q14 26 50 26 Q86 26 86 48 Q86 68 50 70 Q14 68 14 48Z', `url(#${u}b)`);
+      g += P('M34 56 Q50 70 66 56 Q50 62 34 56Z', b,{sw:0});
+      g += eye(34,46,3.6,'#2a0d0d') + eye(66,46,3.6,'#2a0d0d');
+      g += `<ellipse cx="44" cy="58" rx="1.5" ry="1" fill="#2a0d0d"/><ellipse cx="56" cy="58" rx="1.5" ry="1" fill="#2a0d0d"/>`;
+      g += `<path d="M30 34 L36 38 M70 34 L64 38" stroke="#2a0d0d" stroke-width="2" stroke-linecap="round"/>`;
+      g += `<path d="M62 62 Q70 68 66 56Z" fill="#ffb02e" opacity=".0"/>`;
+      break; }
+    case 'stone_turtle': {
+      const c = '#6fae5a';
+      defs = grad('b',c)+grad('s','#8d8a7e');
+      g += P('M18 82 L28 88 L34 76Z', `url(#${u}b)`) + P('M82 82 L72 88 L66 76Z', `url(#${u}b)`);
+      g += P('M6 54 Q6 40 24 44 L26 62 Q8 66 6 54Z', `url(#${u}b)`);
+      g += P('M10 50 Q4 44 12 42', '#000',{sw:0});
+      g += P('M16 72 Q10 30 50 24 Q90 30 84 72 Q84 86 50 86 Q16 86 16 72Z', `url(#${u}s)`);
+      g += `<path d="M50 24 V86 M30 36 L34 62 L50 52 L66 62 L70 36 M34 62 L30 82 M66 62 L70 82 M50 52 L50 40" stroke="${OL}" stroke-width="1.4" fill="none" opacity=".7"/>`;
+      g += `<circle cx="38" cy="44" r="2" fill="#5d9a52"/><circle cx="64" cy="70" r="2.6" fill="#5d9a52"/><path d="M58 32 q4 -6 8 0" stroke="#5d9a52" stroke-width="2" fill="none"/>`;
+      g += P('M4 58 Q2 46 16 48 Q26 54 18 64 Q8 68 4 58Z', `url(#${u}b)`,{sw:0});
+      g += P('M6 60 Q4 46 18 46 Q30 50 26 64 Q14 72 6 60Z', `url(#${u}b)`);
+      g += eye(15,53,2.8) + `<path d="M12 62 Q18 65 22 61" stroke="${OL}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+      break; }
+    case 'star_fairy': {
+      const c = '#ffe27a';
+      defs = `<radialGradient id="${u}b" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
+      g += `<g opacity=".85">` + P('M50 54 Q12 20 10 52 Q12 70 46 62Z', '#bdeaff',{sw:1}) + P('M50 54 Q88 20 90 52 Q88 70 54 62Z', '#bdeaff',{sw:1}) + P('M48 62 Q22 82 30 90 Q46 86 50 64Z', '#d6c8ff',{sw:1}) + P('M52 62 Q78 82 70 90 Q54 86 50 64Z', '#d6c8ff',{sw:1}) + `</g>`;
+      g += P('M50 8 L58 26 L78 28 L63 41 L68 60 L50 50 L32 60 L37 41 L22 28 L42 26Z', `url(#${u}b)`);
+      g += eye(43,36,2.6,'#5a3a10') + eye(57,36,2.6,'#5a3a10');
+      g += `<path d="M46 43 Q50 47 54 43" stroke="#5a3a10" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+      g += `<circle cx="40" cy="42" r="2.4" fill="#ff8fb0" opacity=".6"/><circle cx="60" cy="42" r="2.4" fill="#ff8fb0" opacity=".6"/>`;
+      g += `<g class="twinkle"><path d="M16 20 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2Z" fill="#fff"/></g><g class="twinkle" style="animation-delay:.7s"><path d="M84 74 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6Z" fill="#fff"/></g>`;
+      break; }
+    case 'void_cat': {
+      const c = '#3b2a63';
+      defs = grad('b',c)+`<radialGradient id="${u}r" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#d9a6ff"/><stop offset="1" stop-color="#d9a6ff" stop-opacity="0"/></radialGradient>`;
+      g += `<circle cx="50" cy="56" r="44" fill="url(#${u}r)" opacity=".25"/>`;
+      g += P('M68 82 Q98 86 92 52 Q90 66 74 70Z', `url(#${u}b)`);
+      g += P('M26 70 Q22 92 50 92 Q78 92 74 70 Q70 54 50 54 Q30 54 26 70Z', `url(#${u}b)`);
+      g += P('M16 44 L20 10 L42 28Z', `url(#${u}b)`) + P('M84 44 L80 10 L58 28Z', `url(#${u}b)`);
+      g += P('M22 32 L22 20 L32 28Z', '#c07aff',{sw:0}) + P('M78 32 L78 20 L68 28Z', '#c07aff',{sw:0});
+      g += P('M12 50 Q12 26 50 26 Q88 26 88 50 Q88 70 50 72 Q12 70 12 50Z', `url(#${u}b)`);
+      g += `<g class="eyes"><ellipse cx="33" cy="48" rx="6" ry="6.6" fill="#e8c8ff"/><ellipse cx="67" cy="48" rx="6" ry="6.6" fill="#e8c8ff"/><ellipse cx="33" cy="48" rx="1.8" ry="5.4" fill="#1a0f30"/><ellipse cx="67" cy="48" rx="1.8" ry="5.4" fill="#1a0f30"/></g>`;
+      g += `<path d="M47 58 L53 58 L50 62Z" fill="#c07aff"/><path d="M50 62 Q46 67 42 64 M50 62 Q54 67 58 64" stroke="#c07aff" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+      g += `<g class="twinkle"><circle cx="14" cy="30" r="2" fill="#d9a6ff"/></g><g class="twinkle" style="animation-delay:.9s"><circle cx="88" cy="22" r="1.6" fill="#fff"/></g>`;
+      break; }
+    default: return null;
+  }
+  return this.wrap(`<g class="art-char">${g}</g>`, defs, 'art-pet');
+};
