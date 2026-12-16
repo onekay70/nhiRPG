@@ -1,5 +1,13 @@
 # Changelog — Enhance Pass (v1.1)
 
+## Round 12 - Event Krismas (Neon Xmas)
+- `js/event.js`: sistem event bermusim berasaskan tarikh (`Event.LIST`). Neon Xmas aktif 16 Dis 2026 - 2 Jan 2027: menang battle = token (boss +2, arena +1), kedai event 6 item dengan had belian, salji hiasan di skrin (dimatikan jika reduced-motion).
+- Tab Daily papar kedai + baki hari. Bila event tamat: kedai dan salji hilang, token reset untuk event seterusnya. Event baharu cukup ditambah dalam `Event.LIST`.
+
+## Round 11 - Sinergi team
+- `js/synergy.js`: bonus ikut gabungan elemen. 3 elemen sama = ATK +15%; 2 sama = ATK +6%; 3 berbeza = HP +10% & DEF +8%. Dikira dalam Team Power dan semua battle (kempen, arena, tower, dungeon, World Boss).
+- Tab Team papar sinergi aktif + senarai peraturan. Auto Team kini cari kombinasi terbaik termasuk sinergi.
+
 ## Round 10 - Lucky Spin
 - `js/spin.js`: roda harian di tab Daily. 1 pusingan percuma sehari + sehingga 3 tambahan (50 gems setiap satu). 8 hadiah: gold (2 tahap, ikut stage), gems, shards, gear, pet essence, JACKPOT (200 gems + 100 shards).
 - Hadiah ditentukan dan disimpan dahulu, animasi hiasan sahaja (selamat jika reload semasa roda berputar). Titik notifikasi pada tab Daily bila pusingan percuma belum digunakan. Service worker cache v2.

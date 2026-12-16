@@ -1,9 +1,9 @@
 /* Service worker: network-first (sentiasa versi terbaru bila online), cache sebagai sandaran offline. */
-const CACHE = 'neon-heroes-v2';
+const CACHE = 'neon-heroes-v4';
 const CORE = ['./','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png',
   'css/style.css','css/animations.css','css/enhance.css',
   'js/database.js','js/utils.js','js/state.js','js/heroes.js','js/gacha.js','js/sprites.js','js/audio.js','js/effects.js',
-  'js/battle.js','js/tower.js','js/worldboss.js','js/spin.js','js/art.js','js/ui.js','js/polish.js','js/pets.js','js/tutorial.js','js/main.js'];
+  'js/battle.js','js/tower.js','js/worldboss.js','js/spin.js','js/event.js','js/art.js','js/ui.js','js/polish.js','js/synergy.js','js/pets.js','js/tutorial.js','js/main.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

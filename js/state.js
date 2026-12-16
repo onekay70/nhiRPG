@@ -45,6 +45,7 @@ function defaultState(){
     worldboss: { week:'', day:'', attempts:3, damage:0, best:0, claimed:[], ref:0 },
 
     spin: { day:'', used:0 },
+    event: { id:'', tokens:0, bought:{} },
 
     pets: {
       owned: [],
@@ -91,7 +92,7 @@ function loadGame(){
     const s = JSON.parse(raw);
     const base = defaultState();
     game = { ...base, ...s };
-    for(const k of ['player','campaign','dungeons','stats','afk','settings','pets','quests','login','arena','tower','worldboss','spin'])
+    for(const k of ['player','campaign','dungeons','stats','afk','settings','pets','quests','login','arena','tower','worldboss','spin','event'])
       game[k] = { ...base[k], ...(s[k]||{}) };
     game.heroes    = Array.isArray(s.heroes)    ? s.heroes    : [];
     game.inventory = Array.isArray(s.inventory) ? s.inventory : [];

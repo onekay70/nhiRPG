@@ -11,6 +11,7 @@ function boot(){
   checkTowerDailyReset();
 
   Audio.init();
+  Event.check();
   Music.set('menu');
   Effects.init();
   window.addEventListener('resize', () => Effects.resize());

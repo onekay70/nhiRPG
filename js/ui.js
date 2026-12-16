@@ -32,7 +32,7 @@ const UI = {
     $('#btnSpeed').textContent= '×'+game.settings.speed;
     this.renderTeam(); this.renderHeroes(); this.renderInventory();
     this.renderSummon(); this.renderCampaign(); this.renderDungeons();
-    this.renderAchievements(); WorldBoss.render(); if(!Spin.spinning) Spin.render(); this.renderStats(); this.renderAfk();
+    this.renderAchievements(); WorldBoss.render(); if(!Spin.spinning) Spin.render(); Event.render(); this.renderStats(); this.renderAfk();
     this.renderQuests();
     this.renderLogin();
     this.renderArena();
@@ -109,6 +109,7 @@ const UI = {
       box.appendChild(d);
     }
     const tp = $('#teamPower'); if(tp) tp.textContent = fmt(teamPower());
+    Synergy.render();
   },
 
   // Update pickHero
@@ -194,7 +195,20 @@ const UI = {
 
   /* ---- Team helpers ---- */
   autoTeam(){
-    const best = [...game.heroes].sort((a,b)=>heroPower(b)-heroPower(a)).slice(0, CONFIG.teamSize);
+    // cari kombinasi terbaik (termasuk sinergi) daripada 12 hero teratas
+    const pool = [...game.heroes].sort((a,b)=>heroPower(b)-heroPower(a)).slice(0, 12);
+    const n = Math.min(CONFIG.teamSize, pool.length);
+    let best = pool.slice(0, n), bestScore = -1;
+    const combos = (start, cur) => {
+      if(cur.length === n){
+        const f = Synergy.mult(cur.map(h=>h.uid));
+        const sc = cur.reduce((a,h)=>{ const st = heroStats(h); return a + st.atk*(1+f.atk)*4 + st.hp*(1+f.hp)*0.6 + st.def*(1+f.def)*3; }, 0);
+        if(sc > bestScore){ bestScore = sc; best = [...cur]; }
+        return;
+      }
+      for(let i=start;i<pool.length;i++){ cur.push(pool[i]); combos(i+1, cur); cur.pop(); }
+    };
+    if(n > 0) combos(0, []);
     game.team = Array.from({length:CONFIG.teamSize}, (_,i)=>best[i]?best[i].uid:null);
     saveGame(true); this.renderAll(); toast('⚡ Team terbaik dipilih ikut power');
   },

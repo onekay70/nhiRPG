@@ -80,7 +80,8 @@ const Battle = {
     // Bina team (tower guna stat + buff roguelite; mode lain guna heroStats biasa)
     this.team = game.team.filter(Boolean).map(u=>{
       const h = getHero(u), t = heroTpl(h);
-      const s = mode === 'tower' ? Tower.getBuffedStats(h) : heroStats(h);
+      const s0 = mode === 'tower' ? Tower.getBuffedStats(h) : heroStats(h);
+      const s = { ...s0, ...Synergy.apply(s0, game.team) };
       return { uid:u, name:t.name, icon:t.icon, element:t.element, skill:t.skill, rarity:t.rarity,
         hp:s.hp, maxHp:s.hp, atk:s.atk, def:s.def, cd:0, alive:true,
         crit: s.crit ?? 0.15, lifesteal: s.lifesteal || 0, healBonus: s.healBonus || 0,
@@ -349,6 +350,7 @@ const Battle = {
     if(this.mode === 'worldboss'){ this.active = true; return WorldBoss.finish(); }
     Audio.play('victory');
     Music.set('menu');
+    Event.earn(this.mode, this.enemy && this.enemy.isBoss);
     UI.enemyDeath();
     if(this.mode !== 'tower') setTimeout(()=>Effects.confetti(), 250);
 

@@ -80,7 +80,14 @@ function heroStats(h){
   };
 }
 const heroPower = h => { const s=heroStats(h); return Math.floor(s.atk*4 + s.hp*0.6 + s.def*3); };
-const teamPower = () => game.team.filter(Boolean).reduce((a,u)=>{const h=getHero(u);return a+(h?heroPower(h):0);},0);
+const teamPower = () => {
+  const f = (typeof Synergy !== 'undefined') ? Synergy.mult(game.team) : {hp:0,atk:0,def:0};
+  return game.team.filter(Boolean).reduce((a,u)=>{
+    const h = getHero(u); if(!h) return a;
+    const s = heroStats(h);
+    return a + Math.floor(s.atk*(1+f.atk)*4 + s.hp*(1+f.hp)*0.6 + s.def*(1+f.def)*3);
+  },0);
+};
 
 function addExp(h, n){
   h.exp += n; let ups = 0;

@@ -51,6 +51,7 @@
       <h3>👥 BATTLE TEAM</h3>
       <div class="team-slots" id="teamSlots"></div>
       <div class="statrow"><span class="dim">Team Power</span><b id="teamPower">0</b></div>
+      <div id="synergyBox"></div>
       <div class="row" style="margin-bottom:8px">
         <button class="btn small" onclick="UI.autoTeam()">⚡ Auto Team</button>
         <button class="btn small" onclick="UI.clearTeam()">✖ Kosongkan</button>
@@ -146,6 +147,7 @@
 
     <!-- Dalam main, tambah panel baru: -->
     <section class="panel" id="tab-daily">
+      <div id="eventBox"></div>
       <h3>📋 DAILY QUESTS</h3>
       <p class="hint">Reset setiap hari 00:00</p>
       <div id="questList"></div>
@@ -215,9 +217,11 @@
 <script src="js/tower.js"></script>
 <script src="js/worldboss.js"></script>
 <script src="js/spin.js"></script>
+<script src="js/event.js"></script>
 <script src="js/art.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/polish.js"></script>
+<script src="js/synergy.js"></script>
 <script src="js/pets.js"></script>
 <script src="js/tutorial.js"></script>
 <script src="js/main.js"></script>
